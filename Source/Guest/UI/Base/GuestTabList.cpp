@@ -4,42 +4,54 @@
 #include "GuestCommonTabButtonBase.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/VerticalBox.h"
+#include "Components/VerticalBoxSlot.h"
+
+void UGuestTabList::SetTabLabel(FName TabNameID, const FText& Label)
+{
+	TabLabels.Add(TabNameID, Label);
+}
 
 void UGuestTabList::HandleTabCreation_Implementation(FName TabNameID, UCommonButtonBase* TabButton)
 {
 	// 부모 로직 실행 (CommonUI 내부 처리를 위해 필수)
 	Super::HandleTabCreation_Implementation(TabNameID, TabButton);
 
-	if (!HBox_Tabs || !TabButton) return;
+	if (!TabButton) return;
 
-	// 1. 노드에서 했던 Add Child to Horizontal Box를 코드로 처리
-	UHorizontalBoxSlot* HBoxSlot = HBox_Tabs->AddChildToHorizontalBox(TabButton);
-	if (HBoxSlot)
+	if (VBox_Tabs)
 	{
-		// 탭 버튼들이 가로 상자 안에서 일정한 비율로 채워지도록 설정
-		FSlateChildSize SizeRule;
-		SizeRule.SizeRule = ESlateSizeRule::Fill;
-		HBoxSlot->SetSize(SizeRule);
-	}
-
-	// 2. 형변환 및 텍스트 설정 (Switch on Name 노드 대체)
-	if (UGuestCommonTabButtonBase* GuestTab = Cast<UGuestCommonTabButtonBase>(TabButton))
-	{
-		if (TabNameID == FName("Tab_General"))
+		// 세로 메뉴: 버튼은 자기 높이, 가로는 꽉 채운다.
+		if (UVerticalBoxSlot* VSlot = VBox_Tabs->AddChildToVerticalBox(TabButton))
 		{
-			GuestTab->SetTabName(FText::FromString(TEXT("일반")));
-		}
-		else if (TabNameID == FName("Tab_Graphics"))
-		{
-			GuestTab->SetTabName(FText::FromString(TEXT("그래픽")));
-		}
-		else if (TabNameID == FName("Tab_Sound"))
-		{
-			GuestTab->SetTabName(FText::FromString(TEXT("소리")));
-		}
-		else if (TabNameID == FName("Tab_Controls"))
-		{
-			GuestTab->SetTabName(FText::FromString(TEXT("입력")));
+			VSlot->SetHorizontalAlignment(HAlign_Fill);
+			VSlot->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 		}
 	}
+	else if (HBox_Tabs)
+	{
+		// 가로 탭: 같은 비율로 채운다.
+		if (UHorizontalBoxSlot* HSlot = HBox_Tabs->AddChildToHorizontalBox(TabButton))
+		{
+			FSlateChildSize SizeRule;
+			SizeRule.SizeRule = ESlateSizeRule::Fill;
+			HSlot->SetSize(SizeRule);
+		}
+	}
+
+	UGuestCommonTabButtonBase* GuestTab = Cast<UGuestCommonTabButtonBase>(TabButton);
+	if (!GuestTab) return;
+
+	if (const FText* Label = TabLabels.Find(TabNameID))
+	{
+		GuestTab->SetTabName(*Label);
+		return;
+	}
+
+	// 옵션 화면의 기존 탭 ID. 스트링 테이블로 옮기기 전까지의 기본값.
+	if (TabNameID == FName("Tab_General"))       GuestTab->SetTabName(FText::FromString(TEXT("일반")));
+	else if (TabNameID == FName("Tab_Graphics")) GuestTab->SetTabName(FText::FromString(TEXT("그래픽")));
+	else if (TabNameID == FName("Tab_Sound"))    GuestTab->SetTabName(FText::FromString(TEXT("소리")));
+	else if (TabNameID == FName("Tab_Controls")) GuestTab->SetTabName(FText::FromString(TEXT("입력")));
+	else                                         GuestTab->SetTabName(FText::FromName(TabNameID));
 }
