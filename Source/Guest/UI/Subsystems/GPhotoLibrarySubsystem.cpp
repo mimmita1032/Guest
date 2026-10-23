@@ -108,7 +108,7 @@ void UGPhotoLibrarySubsystem::RestorePhotoSnapshots(UGInventoryComponent* Invent
 		// 촬영 시와 동일하게 Outer를 GameInstance로 — 레벨 전환에도 GC되지 않게 한다
 		if (GI)
 		{
-			Photo.Snapshot->Rename(nullptr, GI, REN_DontCreateRedirectors | REN_ForceNoResetLoaders);
+			Photo.Snapshot->Rename(nullptr, GI, REN_DontCreateRedirectors);
 		}
 		++RestoredCount;
 	}

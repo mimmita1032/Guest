@@ -18,7 +18,7 @@ struct FGuestInputConfig
 	FGameplayTag InputTag;
 	
 	UPROPERTY(EditDefaultsOnly)
-	UInputAction* InputAction;
+	TObjectPtr<UInputAction> InputAction = nullptr;
 	
 };
 /**

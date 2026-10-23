@@ -427,7 +427,7 @@ bool UGCameraComponent::TakePhoto(const FPhotoData& Metadata)
 	}
 
 	// Outer를 GameInstance로 변경 → 레벨 전환 후에도 GC되지 않음
-	Snapshot->Rename(nullptr, GI, REN_DontCreateRedirectors | REN_ForceNoResetLoaders);
+	Snapshot->Rename(nullptr, GI, REN_DontCreateRedirectors);
 
 	// SceneCapture RT는 알파가 0으로 기록됨 → UImage 투명으로 렌더링되므로 강제 불투명 처리
 	for (FColor& Pixel : Pixels)
