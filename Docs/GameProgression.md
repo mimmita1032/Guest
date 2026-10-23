@@ -923,7 +923,7 @@ if (const FName Resolved = ResolveSubject(); !Resolved.IsNone())
 나왔다. `bCookAll`이 켜져 있어 프로젝트 전체를 굽고 있었다.
 
 - `bCookAll` → `False`, `bSkipEditorContent` → `True`
-- `MapsToCook`에 데모 맵 7개를 명시. `Maps/Test` 아래 개인 테스트 맵은 굽지 않는다
+- `MapsToCook`에 데모 맵 7개를 명시. `Maps/Dev` 아래 개발용 레벨(L_Dev_Features·L_Dev_AssetGallery)은 굽지 않는다
 - `DirectoriesToAlwaysCook`에 `/Game/UI` `/Core` `/Quest` `/Character` `/Environment/Sky` `/Items` `/Skills` `/GAS` `/WwiseAudio` 추가 (2026-10-24 폴더 정리로 `/Data` → `/Quest` `/Character` `/Environment/Sky`)
 
 > 마지막 항목이 필요한 이유는 **이 폴더들이 맵에서 하드 참조되지 않기 때문**이다.
@@ -931,7 +931,7 @@ if (const FName Resolved = ResolveSubject(); !Resolved.IsNone())
 > 소프트 경로로만 닿는다. 빠지면 패키징본에서 위젯이 안 뜬다. 맵을 늘릴 때 함께 볼 것.
 
 > 기존 `MapsToCook`이 `/Game/maps/Test`를 가리키고 있었는데 **그런 경로는 없다**
-> (당시 실제 경로는 `/Game/maps/TestLevel/Test`, 지금은 `/Game/Maps/Test/Test`). 쿡마다 경고가 찍히고 있었다.
+> (당시 실제 경로는 `/Game/maps/TestLevel/Test`, 2026-10-24 정리 후 개인 테스트 맵은 지우고 `/Game/Maps/Dev/L_Dev_Features`로 통합). 쿡마다 경고가 찍히고 있었다.
 
 **남은 문제였던 것:** 패키징본에 **Wwise 사운드뱅크가 하나도 들어가지 않았다**(`.bnk`/`.wem` 0개,
 실행 로그에 `Audio Device Manager Initialization Failed!`). 이 설정 변경 탓이 아니라
