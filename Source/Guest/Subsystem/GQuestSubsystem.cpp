@@ -9,7 +9,7 @@ void UGQuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	QuestDataTable = Cast<UDataTable>(StaticLoadObject(UDataTable::StaticClass(), nullptr, TEXT("/Game/Data/Quest/DT_QuestData")));
+	QuestDataTable = Cast<UDataTable>(StaticLoadObject(UDataTable::StaticClass(), nullptr, TEXT("/Game/Quest/DT_QuestData")));
 	if (QuestDataTable)
 	{
 		G_LOG(TEXT("퀘스트 데이터 테이블 로드 성공"));
@@ -17,7 +17,7 @@ void UGQuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	else
 	{
-		G_ERR(TEXT("퀘스트 데이터 테이블 로드 실패! 경로를 다시 체크: /Game/Data/Quest/DT_QuestData"));
+		G_ERR(TEXT("퀘스트 데이터 테이블 로드 실패! 경로를 다시 체크: /Game/Quest/DT_QuestData"));
 	}
 
 	OnObjectiveUpdated.AddDynamic(this, &UGQuestSubsystem::HandleObjectiveUpdated);

@@ -42,7 +42,7 @@
 | 0 | 현실 · 들판 (`L_Field_01`) | 오프닝. 들판에 핀 꽃을 발견 | 꽃을 화분에 옮겨 담는다 | 화분 들고 주점으로 이동 | 구현됨 |
 | 1 | 주점 (`L_TavernMain`) | 귀가. 주점에 화분을 놓는다 | 테이블에 화분 배치 | 배치 완료 → 나레이션 재생 | 구현됨 |
 | 2 | 주점 (`L_TavernMain`) | 나레이션 종료 후 **하루 경과**. 스미스 첫 방문 | 맥주 접객 → 의뢰 수주 | 대화 완료 → `Q_Smith_001` 수락 | 구현됨 |
-| 3 | 현실 · 주택가 (`L_Residential_01`) | 평범한 건물 촬영. **맹견이 잘못된 길을 막는다** | 주택가 풍경 촬영, 맹견은 따돌린다 | 사진 확보 후 귀가 | 구현됨 (맹견 배치만 남음) |
+| 3 | 현실 · 주택가 (`L_Residential_01`) | 평범한 건물 촬영. **맹견이 잘못된 길을 막는다** | 주택가 풍경 촬영, 맹견은 따돌린다 | 사진 확보 후 귀가 | 구현됨 |
 | 4 | 주점 (`L_TavernMain`) | 사진 전달. 스미스가 "영감이 안 온다"며 보수 지불 | 스미스와 대화 | `Q_Smith_001` 완료 | 구현됨 |
 | 5 | 주점 (`L_TavernMain`) | 스미스 재방문. 독특한 건물 의뢰 | 대화 | `Q_Smith_002` 수락 | 구현됨 |
 | 6 | 현실 · 랜드마크 3종 | 독특한 건물 촬영 | 미술관/전통건축/스카이스파이어 촬영 | **3장을 다 전달** → 스미스가 스카이스파이어를 택함 | 구현됨 |
@@ -227,7 +227,7 @@ NPC가 가시성을 재평가한다. 나레이션 요청은 그보다 뒤라서,
 ## 상세 — Stage 0: 오프닝 (현실 · 들판)
 
 - **씬**: 현실 세계의 들판. 주인공이 핀 꽃 한 송이를 화분에 옮겨 심는다.
-- **레벨**: `L_Field_01` (`Content/maps/Earth/Field/L_Field_01.umap`)
+- **레벨**: `L_Field_01` (`Content/Maps/Earth/Field/L_Field_01.umap`)
 - **의도**: 튜토리얼 겸 세계관 제시 — 시간과 공간을 이동할 수 있다는 것을 첫 이동으로 보여준다.
 - **플레이어 행동**: 퀘스트 UI가 뜨고, 들판을 돌아다니다 특정 꽃과 상호작용 → 화분에 담긴 꽃이 인벤토리에 들어옴 → 트래커가 다음 단계(귀가)로 넘어감
 - **다음 단계 트리거**: 화분 들고 주점으로 이동 → 씬 전환
@@ -277,7 +277,7 @@ NPC가 가시성을 재평가한다. 나레이션 요청은 그보다 뒤라서,
 > 여기서 말하는 "집"은 **이세계 주점 `L_TavernMain`** 이다. 라무스에게 주점이 곧 집이다.
 
 - **씬**: 디지캠으로 주점 좌표로 이동 → 도착 시 "귀가" 목표 자동 완료 → 테이블에 화분을 올려두면 Step 완료
-- **레벨**: `L_TavernMain` (`Content/maps/Beyond/Tavern/L_TavernMain.umap`) — 노션 레벨 DB상 "에셋 배치" 30%
+- **레벨**: `L_TavernMain` (`Content/Maps/Beyond/Tavern/L_TavernMain.umap`) — 노션 레벨 DB상 "에셋 배치" 30%
 - **플레이어 행동**: 주점 도착 → 테이블(`AGItemPlacementPoint`)과 상호작용 → 인벤토리의 화분이 제거되고 테이블 위에 시각적으로 배치됨
 - **다음 단계 트리거**: 배치 완료 → **나레이션 재생** → 하루 경과 → 스미스 등장
 - **구현 현황**:
@@ -312,10 +312,13 @@ NPC가 가시성을 재평가한다. 나레이션 요청은 그보다 뒤라서,
 
 ### 맹견 — 잘못된 길을 막는 장애물 (2026-08-26 확정)
 
-> **현황 (2026-09-03).** AI는 PR #64·#81·#102·#105·#111로 완성돼 있다 —
-> 시야 감지, 추격, 공격, Patrol이 모두 동작한다.
-> 남은 것은 **NavMesh와 배치**뿐이며 둘 다 에디터 작업이다.
+> **현황 (2026-10-23).** AI는 PR #64·#81·#102·#105·#111로 완성돼 있고(시야 감지, 추격, 공격, Patrol),
 > 죽었을 때의 처리(주점 복귀)는 PR #118로 들어갔다.
+> **배치와 NavMesh도 끝났다** — `L_Residential_01`에 `NavMeshBounds_Village`(마을 전체, 12000×10000×4400)와
+> `BP_GuardDog_BrA`(샛길 BrA 막다른 발판, X2100 Y-3200, +Y를 바라봄)를 두고 내비게이션을 빌드해 저장했다.
+> `BP_GuardDogController`의 `SightDataAsset`이 비어 있어 생성자 기본값(시야 1500 / 상실 1800)을 쓰고 있었는데
+> `DA_GuardDog_Sight`(900/1400/55°)를 연결했다. PIE 기동 시 `LogCrowdFollowing: Unable to find RecastNavMesh`
+> 경고 한 줄이 뜨는데, CrowdManager가 NavData 등록보다 먼저 만들어져서 나는 순서 경고라 동작과 무관하다.
 
 주택가에는 맹견이 있다. **성격은 전투가 아니라 길막이다.**
 
@@ -327,7 +330,10 @@ NPC가 가시성을 재평가한다. 나레이션 요청은 그보다 뒤라서,
 **"도망치면 실제로 떨어지는가"** 다. 모퉁이를 돈 뒤에도 계속 붙어 있으면
 장애물이 아니라 벌이 된다.
 
-AI 자체는 구현이 끝나 있다(PR #64·#81·#102·#105·#111). 남은 건 배치와 NavMesh다.
+AI 자체는 구현이 끝나 있다(PR #64·#81·#102·#105·#111). 배치와 NavMesh는 2026-10-23에 넣었다 —
+샛길 BrA는 메인 골목에서 갈라져 올라가는 막다른 길이라 "가면 안 되는 길" 조건에 맞고,
+발판(BrA_Pad_02)에서 메인 골목까지가 1500~1650cm라 시야 900/상실 1400 기준으로는
+**샛길에 들어와야만 반응**하고 메인 골목으로 되돌아가면 떨어진다. 체감 튜닝은 PIE로 밟아보고 `DA_GuardDog_Sight`에서.
 
 ### 죽으면 어떻게 되는가 (2026-08-26 확정)
 
@@ -468,7 +474,7 @@ DebugSkipToQuest Q_Smith_003
 ## 상세 — Stage 9: 엔딩 (중앙 도시)
 
 - **씬**: 중앙 도시 광장. 스미스가 스카이스파이어를 닮은 건축물의 **홀로그램 설계도**를 보여주며 감사 인사
-- **레벨**: `L_CitySquare` (`Content/maps/Beyond/City/L_CitySquare.umap`) — 노션 레벨 DB "중앙 도시 광장" (미시작)
+- **레벨**: `L_CitySquare` (`Content/Maps/Beyond/City/L_CitySquare.umap`) — 노션 레벨 DB "중앙 도시 광장" (미시작)
 - **결말**: 데모 종료 화면
 - **구현 현황**:
   - ✅ 선행작업 E (데모 엔딩 화면) — `WBP_DemoEnd` (2026-09-03)
@@ -476,7 +482,9 @@ DebugSkipToQuest Q_Smith_003
   - ✅ 엔딩 나레이션 `DA_Narration_Ending` + `AGNarrationTrigger` 배치
   - ✅ (에디터) 스미스 배치 — `SMITH_Stand` 자리, `RequiredStoryProgress = 5`
   - ✅ (에디터) `L_CitySquare` 블록아웃 — 원형 광장 + 8주 열주, 중앙 단상에 스카이스파이어를 닮은 홀로그램 자리
-  - ⬜ (에디터) 홀로그램 연출 — 지금은 `20_Dais/Holo_*`가 `MI_DevSkyBlue` 더미 지오메트리다. 머티리얼·이펙트로 교체할 것
+  - ✅ (에디터) 홀로그램 연출 1차 (2026-10-23) — `20_Dais/Holo_*` 8개(단 7개 + 첨탑)에 `VFX/Materials/M_Hologram`을 입혔다.
+    Unlit·Translucent·양면. 프레넬 테두리 + 월드 Z 기준으로 흐르는 스캔라인이고, 파라미터(`HoloColor`, `ScanSpeed`, `ScanFrequency`, `ScanStrength`, `EdgeStrength`, `BaseGlow`, `BaseOpacity`)로 MI 없이 조절된다.
+    더미 지오메트리(SM_Cube 적층)는 그대로다 — 스카이스파이어 실루엣 메시와 나이아가라 파티클은 아트 패스에서.
 - **구현 상태**: 구현됨 (2026-09-03)
 
 ### 엔딩은 도착이 계기다
@@ -884,8 +892,8 @@ if (const FName Resolved = ResolveSubject(); !Resolved.IsNone())
 > 담당자에게 공유 필요.
 
 ### 기타
-- 노션 「퀘스트 흐름 개요」의 `Q_S_SMT_*` 표기를 `Q_Smith_*`로 갱신
-- 노션 「퀘스트 흐름 개요」에 꽃 퀘스트(`Q_Field_001`) 추가 — 현재 "게임 시작 즉시 스미스"로 되어 있어 실제 흐름과 다름
+- ~~노션 「퀘스트 흐름 개요」의 `Q_S_SMT_*` 표기를 `Q_Smith_*`로 갱신~~ ✅ 2026-10-23 — 「퀘스트 흐름 개요」·「스미스」·「Q_Smith_001」 세 페이지를 이 문서 기준으로 갱신
+- ~~노션 「퀘스트 흐름 개요」에 꽃 퀘스트(`Q_Field_001`) 추가~~ ✅ 2026-10-23 — `Q_Field_001`/`Q_Field_002` 행과 스미스 첫 등장 시점(화분 배치 나레이션 뒤 하루 경과)을 반영
 - 각 Stage별 `RequiredStoryProgress` / `StoryProgressOnComplete` 실제 값 확정 후 `DT_QuestData`와 대조
 - ~~사진 목표 판정 기준 확정 (선행작업 C)~~ ✅ 장소 단위(한 좌표 = 한 피사체)로 확정
 - ~~날짜 진행 트리거 확정 (선행작업 D)~~ ✅ 나레이션 종료 시점으로 확정, 실측 확인 완료
@@ -915,16 +923,51 @@ if (const FName Resolved = ResolveSubject(); !Resolved.IsNone())
 나왔다. `bCookAll`이 켜져 있어 프로젝트 전체를 굽고 있었다.
 
 - `bCookAll` → `False`, `bSkipEditorContent` → `True`
-- `MapsToCook`에 데모 맵 7개를 명시. `TestLevel` 아래 개인 테스트 맵은 굽지 않는다
-- `DirectoriesToAlwaysCook`에 `/Game/UI` `/Core` `/Data` `/Items` `/Skills` `/GAS` `/WwiseAudio` 추가
+- `MapsToCook`에 데모 맵 7개를 명시. `Maps/Test` 아래 개인 테스트 맵은 굽지 않는다
+- `DirectoriesToAlwaysCook`에 `/Game/UI` `/Core` `/Quest` `/Character` `/Environment/Sky` `/Items` `/Skills` `/GAS` `/WwiseAudio` 추가 (2026-10-24 폴더 정리로 `/Data` → `/Quest` `/Character` `/Environment/Sky`)
 
 > 마지막 항목이 필요한 이유는 **이 폴더들이 맵에서 하드 참조되지 않기 때문**이다.
 > `GuestUISettings`의 위젯 매핑, `GlobalDefaultGameMode`, 나레이션·퀘스트 데이터는 설정과
 > 소프트 경로로만 닿는다. 빠지면 패키징본에서 위젯이 안 뜬다. 맵을 늘릴 때 함께 볼 것.
 
 > 기존 `MapsToCook`이 `/Game/maps/Test`를 가리키고 있었는데 **그런 경로는 없다**
-> (실제로는 `/Game/maps/TestLevel/Test`). 쿡마다 경고가 찍히고 있었다.
+> (당시 실제 경로는 `/Game/maps/TestLevel/Test`, 지금은 `/Game/Maps/Test/Test`). 쿡마다 경고가 찍히고 있었다.
 
-**남은 문제:** 패키징본에 **Wwise 사운드뱅크가 하나도 들어가지 않는다**(`.bnk`/`.wem` 0개,
+**남은 문제였던 것:** 패키징본에 **Wwise 사운드뱅크가 하나도 들어가지 않았다**(`.bnk`/`.wem` 0개,
 실행 로그에 `Audio Device Manager Initialization Failed!`). 이 설정 변경 탓이 아니라
 기준선에도 0개였다 — 원래부터 그렇다.
+
+> **확인 결과 (2026-10-23, 5.8에서 쿡·스테이징·실행까지 재검증).**
+> - `.bnk`/`.wem` 0개는 **정상이다.** 이 Wwise 통합(2025.1)은 뱅크를 이벤트 에셋 안에 인라인 벌크 데이터로 굽는다
+>   (쿡 로그 `Wwise [BGM_EX]: Cooking BGM.bnk [Bulk Data, Inline, 35136295 bytes]`, 쿡된 `BGM_EX.uexp`가 35MB). 느슨한 파일 수로 판단하면 안 된다.
+> - 패키징본 실행 로그: `Wwise SoundEngine successfully initialized` → `Audiokinetic Audio Device initialized`. 사운드 엔진은 산다.
+>   `Audio Device Manager Initialization Failed!`는 `AudioRouting=EnableWwiseOnly`가 언리얼 자체 믹서를 끄면서 찍히는 줄이라 무관하다.
+> - **진짜 원인은 재생 요청이 없다는 것.** `UGuestSoundSubsystem::PlayGlobalSound`를 부르는 C++가 없고 블루프린트 쪽 호출자는
+>   `WBP_GuestCommonButton`·`WBP_GuestOptionWidget`·`WBP_GuestMainMenuWidget`(BGM_EX는 여기뿐)이다. 패키징본에서는 메인메뉴가
+>   안 뜨므로 들판→주점 흐름에서 Wwise 이벤트가 하나도 포스트되지 않는다(실행 로그에 LoadBank/PostEvent 0건).
+> - 정리한 것: `AkSettings.RootOutputPath`를 `../Guest_WwiseProject/SoundBanks`(옛 ProjectInfo.json 하나뿐, 기동마다 `Error while decoding json`)에서
+>   wproj와 같은 `GeneratedSoundBanks`로 바꿨다. 소리를 내려면 **맵 진입 시 BGM/앰비언스를 포스트하는 쪽을 만들어야 한다** — 어떤 곡을 어디서 틀지는 기획 결정.
+
+### 콘텐츠 폴더 구조 (2026-10-24 정리)
+
+에셋이 `Assets/`·`Fab/`·`BlockingStarterPack/` 세 곳에 흩어지고 데이터 에셋이 쓰는 곳과 떨어져 있어 한 번에 정리했다. 모든 이동은 에디터(MCP)로 했고 리다이렉터는 남기지 않았다.
+
+| 폴더 | 내용 |
+|---|---|
+| `Core/` | 게임모드·게임스테이트·PC·PS, `Input/`(IA·IMC·`DA_GInputConfig`) |
+| `Character/` | `Player/`(BP·ABP·블렌드스페이스·시퀀스·`Notifies/`·`DA_GuestCharacterConfig`·`RT_Digicam`), `NPC/`(BP_Smith·NPCBase·Woman, `AI/`, 스케줄·시야 DA), `Enemy/`(`GuardDog/`, `AfterImage/`, `EQS/`, 공용 `BB_GuestEnemy`) |
+| `GAS/` | `Abilities/`, `Effects/`(GE_*), `Data/`(DA_*_GAS, `DT_GCharacter_BaseStats`) |
+| `Skills/` | `DA_Skill_*` (AssetManager 스캔 경로 `/Game/Skills`) |
+| `Items/` | `Core/`, `Definitions/`(AssetManager 스캔 경로), `Visuals/` |
+| `Quest/` | `DT_QuestData`, `Dialogue/`(DT_Smith·DA_Smith_Dialogue), `Narration/`(DA_Narration_*) |
+| `Environment/` | `Props/`(Door·StreetLight, 테스트 메시 포함), `Sky/`(BP_SpacetimeSun·커브·`DT_SpacetimeData`), `Blockout/`(M_Blockout·MI_Blockout_*) |
+| `UI/` | `Layout/`, `Frontend/`(메인메뉴·PressAnyKey·DemoEnd), `HUD/`(GameHUD·프롬프트), `Inventory/`, `Digicam/`, `Dialogue/`(+Narration), `Option/`, `Save/`, `Quest/`, `Common/`(버튼), `Debug/` |
+| `VFX/` | 머티리얼(M_Hologram 등), `BP_ItemPlacementGhost`, `Textures/` |
+| `Maps/` | `Earth/`, `Beyond/`, `Test/`(개인 테스트 맵, 쿡 제외) |
+| `Sound/`, `WwiseAudio/` | Wwise 이벤트·RTPC·사운드 DA / Wwise가 관리하는 폴더. 손대지 않는다 |
+| `ThirdParty/` | 외부 팩: `IdaFaber`, `MAEBeechForest`, `GermanShepherd`, `BlockingStarterPack` |
+| `Fab/` | Fab 플러그인 임포트 루트. 팩 폴더명만 짧게(`ArizonaRed`, `Rhododendron`) |
+
+- 참조 0인 템플릿 잔재 13개는 삭제했다(`CR_Mannequin_Procedural`, `MF_Mannequin*` 3, `NewAnimMontage`, `SM_SkySpire_Model`, `M_Test`, `T_Test`, `WBP_MenuButton`, `WBP_DigicamHUD`, `WBP_GameHUD`, `WBP_TimePrompt`, `PM_Character`).
+- 경로를 쓰는 설정·코드도 같이 바꿨다: `DefaultEngine.ini`(기본 맵·시작 맵), `DefaultGame.ini`(MapsToCook, DirectoriesToAlwaysCook, 위젯 매핑, AssetManager 스캔 경로), `GQuestSubsystem`/`GSpacetimeSubsystem`의 데이터 테이블 경로.
+- 새 에셋을 둘 때: 외부 팩은 `ThirdParty/`, Fab에서 받은 것은 `Fab/` 그대로, 데이터 에셋은 그걸 쓰는 기능 폴더 안에.
