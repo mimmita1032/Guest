@@ -9,6 +9,10 @@
 ## 현재 들어와 있는 외부 에셋 (2026-10-24 조사)
 
 | 폴더 | 이름 | 제작자 | 출처 | 가격 | 라이선스 | 크레딧 | 들어온 날 / 넣은 사람 | 쓰는 곳 | 비고 |
+| `UI/Fonts/Galmuri11`, `Galmuri11_Bold`, `Galmuri14` | Galmuri (갈무리) | Lee Minseo (Quiple) | [GitHub](https://github.com/Quiple/Galmuri) v2.40.4 | 무료 | SIL OFL 1.1 | 불필요(OFL 원문 `Docs/UI/LICENSE-Galmuri.txt` 동봉) | 2026-10-24 / 김기탁 | UI 라벨·메뉴·버튼 | 픽셀 폰트. 정수 배율로만 쓴다 |
+| `UI/Fonts/DSEG7Classic`, `DSEG7Classic_Bold`, `DSEG14Classic` | DSEG | keshikan | [GitHub](https://github.com/keshikan/DSEG) v0.46 | 무료 | SIL OFL 1.1 | 불필요(원문 `Docs/UI/LICENSE-DSEG.txt`) | 2026-10-24 / 김기탁 | 숫자(배터리·시계·카운터) | 7·14세그먼트 액정 폰트 |
+| `UI/Fonts/Pretendard_Regular`, `Pretendard_Medium` | Pretendard | Kil Hyung-jin | [GitHub](https://github.com/orioncactus/pretendard) v1.3.9 | 무료 | SIL OFL 1.1 | 불필요 | 2026-10-24 / 김기탁 | 본문(대화·나레이션 임시) | 극장 자막체 확정 시 교체 가능 |
+| (문의 중) | DX영화자막 1·2 | (주)디엑스코리아 | [사이트](https://m.dxkorea.co.kr/goods/goods_view.php?goodsNo=1000000157) | 미정 | **문의 중** — 게임 임베딩 가능 여부 2026-10-24 게시판 질의 | 미정 | — | 대화·나레이션 자막 후보 | 메일로 배포하는 방식. 답변 오면 갱신 |
 |---|---|---|---|---|---|---|---|---|---|
 | `ThirdParty/IdaFaber` | Mechanic Girl | IdaFaber | [Fab](https://www.fab.com/listings/85698ecb-e60c-4882-a7e1-746345602c12) | 유료 (₩87,500~) | Fab 스탠다드 라이선스 | 불필요 | 2026-02-20 / 김기탁 | 플레이어·스미스·잔상 적 스켈레탈 메시, 애니메이션 | 구매 티어(Personal/Professional) 확인 필요 |
 | `ThirdParty/MAEBeechForest` | MAE Beech Forest | Maelstrom Library | [Fab](https://www.fab.com/listings/e8f4e844-fc25-4f8a-80cd-6e03c6bff2f9) | 유료 (₩102,090~) | Fab 스탠다드 라이선스 | 불필요 | 2026-07-06 / 김기탁 | `L_Field_01` 숲·랜드스케이프 | 2.25GB, 텍스처가 용량 대부분 |
