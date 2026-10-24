@@ -1,6 +1,7 @@
 # 표준 에셋 퀄리티
 
-이 프로젝트의 룩은 **실사에 가깝게** 간다. 스타일라이즈드·카툰·핸드페인트 룩의 다른 프로젝트와 다르다.
+환경 에셋은 **실사 스캔 기반**으로 고르고, 화면 전체는 디지캠 필터(`M_PP_Digicam`)로 한 그림으로 묶는다.
+캐릭터는 실사가 아니어도 된다 (2026-10-25 변경). 전체 방향은 `Docs/ArtDirection.md`가 기준이다.
 새 에셋을 고르거나 만들 때는 아래 기준에 맞는지 먼저 보고, 맞으면 `Maps/Dev/L_Dev_AssetGallery`에 올려
 기존 에셋 옆에서 비교한 뒤 맵에 넣는다. 출처·라이선스는 `Docs/AssetLicenses.md`에 같이 적는다.
 
@@ -10,7 +11,7 @@
   `Characters` / `Trees` / `Groundplants` / `Rocks` / `Props_Blockout`. 새 에셋은 해당 줄 끝에 이름표와 함께 추가한다.
 - 룩의 기준은 **MAE Beech Forest**(포토그래메트리 스캔 식생·지형)다. 환경 에셋은 이 팩 옆에 놓았을 때 튀지 않아야 한다.
 - 현재 기준에 못 미치는 것:
-  - 캐릭터 `Mechanic Girl`(IdaFaber): 리스팅상 로우폴리·애니메 계열 모델이라 실사 환경 안에서 튄다. 데모용 임시이며 실사 캐릭터로 교체 대상.
+  - 캐릭터 `Mechanic Girl`(IdaFaber): 데모용 임시. 교체 예정이며 화풍은 실사가 아니어도 된다. 배경과의 차이는 필터·조명으로 메운다 (ArtDirection 5절).
   - `BlockingStarterPack` 전부: 블록아웃 용도. 아트 패스에서 전부 교체한다.
   - `SM_TestBox`·`SM_TestDoor`·`SM_Apple`: 기능 테스트용 더미.
 
