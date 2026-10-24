@@ -83,10 +83,19 @@ UI 문자열·퀘스트 목표·나레이션·문서·코드 주석 전부 이 �
 - 입력 아이콘은 `CommonUI` 입력 액션 데이터 테이블 + 아이콘 세트(키보드·Xbox·PS). 프롬프트 텍스트에 `[F]`처럼 키를 박아 쓰지 않는다.
 - 메뉴는 `CommonTabListWidgetBase`로 LB/RB 탭 전환.
 
-## 6. 로컬라이즈 — 영어 빌드
+## 6. 로컬라이즈 — 영어 빌드 (2026-10-24 파이프라인 가동)
 
-- WBP 안의 모든 표시 문자열은 스트링 테이블(`ST_UI`)에서 가져온다. 하드코딩 한글 금지.
-- 퀘스트·대화 데이터 테이블의 `FText`도 로컬라이즈 대상. 로컬라이제이션 대시보드에 `ko`(원본), `en` 컬처.
+원문은 한국어(ko), 대상은 영어(en). 스트링 테이블 대신 **표준 로컬라이즈 수집**을 쓴다. 조건은 하나다.
+**사용자에게 보이는 문자열은 전부 `FText`** (C++는 `LOCTEXT`/`NSLOCTEXT`, 데이터 테이블·데이터 에셋·WBP의 텍스트 칸). `FString`과 `FText::FromString`은 수집되지 않는다.
+
+| 단계 | 명령 (프로젝트 루트에서) | 산출물 |
+|---|---|---|
+| 수집 + 내보내기 | `UnrealEditor-Cmd.exe Guest.uproject -run=GatherText -config="Config/Localization/Game.ini;Config/Localization/Game_Export.ini"` | `Content/Localization/Game/Game.manifest`, `en/Game.po` |
+| 번역 | `en/Game.po`의 `msgstr` 채우기 (초벌은 스크립트로, 톤 검수는 사람이) | — |
+| 가져오기 + 컴파일 | `... -config="Config/Localization/Game_Import.ini;Config/Localization/Game_Compile.ini"` | `en/Game.archive`, `en/Game.locres` |
+
+- 에디터에서 영어로 보려면 에디터 설정 → 지역·언어 → **게임 미리보기 언어**를 English로. 패키징은 `DefaultGame.ini`의 `CulturesToStage`(ko, en) 기준.
+- 데이터 테이블 행을 MCP/스크립트로 넣을 때 텍스트는 `NSLOCTEXT("네임스페이스", "키", "원문")` 서식으로 넣어야 수집된다. 평문으로 넣으면 culture-invariant가 되어 영어가 안 붙는다 (나레이션 에셋에서 실제로 겪음).
 - 픽셀 폰트는 라틴 폭이 좁아 영어가 짧아지므로 레이아웃은 한글 기준으로 잡으면 된다.
 
 ## 7. 공통 컴포넌트 (이 순서로 만든다)
