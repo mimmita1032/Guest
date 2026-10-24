@@ -57,6 +57,19 @@ ESpacetimeSearchResult UGSpacetimeSubsystem::SearchSpacetime(int32 Year, int32 A
 	return ESpacetimeSearchResult::NoMatch;
 }
 
+void UGSpacetimeSubsystem::GetAllCoordinates(TArray<FSpacetimeData>& OutRows) const
+{
+	OutRows.Reset();
+	if (!SpacetimeDataTable) return;
+
+	TArray<FSpacetimeData*> AllRows;
+	SpacetimeDataTable->GetAllRows<FSpacetimeData>(TEXT("SpacetimeList"), AllRows);
+	for (const FSpacetimeData* Row : AllRows)
+	{
+		if (Row) OutRows.Add(*Row);
+	}
+}
+
 bool UGSpacetimeSubsystem::IsSpacetimeUnlocked(const FSpacetimeData& Data) const
 {
 	if (const UGQuestSubsystem* QuestSys = GetGameInstance()->GetSubsystem<UGQuestSubsystem>())

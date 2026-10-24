@@ -13,13 +13,13 @@
 
 TArray<UGDigicamMenuWidget::FTabDef> UGDigicamMenuWidget::BuildTabDefs() const
 {
-	// ContentSwitcher 자식 순서: 0 Camera, 1 Collection, 2 Items, 3 Quest, 4 Save, 5 Skills, 6 Gallery
+	// ContentSwitcher 자식 순서: 0 Camera, 1 Travel, 2 Items, 3 Quest, 4 Save, 5 Skills, 6 Gallery
 	return {
 		{ FName("Tab_Camera"),     LOCTEXT("Tab_Camera", "카메라"),      0, FGameplayTag() },
-		{ FName("Tab_Collection"), LOCTEXT("Tab_Collection", "컬렉션"),  1, FGameplayTag() },
+		{ FName("Tab_Travel"),     LOCTEXT("Tab_Travel", "이동"),         1, FGameplayTag() },
 		{ FName("Tab_Gallery"),    LOCTEXT("Tab_Gallery", "갤러리"),     6, FGameplayTag() },
 		{ FName("Tab_Items"),      LOCTEXT("Tab_Items", "아이템"),       2, FGameplayTag() },
-		{ FName("Tab_Quest"),      LOCTEXT("Tab_Quest", "퀘스트"),       3, FGameplayTag() },
+		{ FName("Tab_Quest"),      LOCTEXT("Tab_Quest", "의뢰"),       3, FGameplayTag() },
 		{ FName("Tab_Skills"),     LOCTEXT("Tab_Skills", "스킬"),        5, FGameplayTag() },
 		{ FName("Tab_Save"),       LOCTEXT("Tab_Save", "저장"),          4, GuestGameplayTags::TAG_Widget_SaveBoard },
 		{ FName("Tab_Load"),       LOCTEXT("Tab_Load", "불러오기"),     -1, GuestGameplayTags::TAG_Widget_LoadBoard },

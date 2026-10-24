@@ -10,15 +10,13 @@
 UGDigicamComponent::UGDigicamComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
-
-	CurrentState = EDigicamState::Inactive;
-	SelectedYear = 2010; // 소낙이 도망친 기본 연도
-	SelectedAreaCode = 0;
 }
 
-void UGDigicamComponent::BeginPlay()
+UGSpacetimeSubsystem* UGDigicamComponent::GetSpacetime() const
 {
-	Super::BeginPlay();
+	const UWorld* World = GetWorld();
+	const UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
+	return GI ? GI->GetSubsystem<UGSpacetimeSubsystem>() : nullptr;
 }
 
 UGCameraComponent* UGDigicamComponent::GetCameraComponent() const
@@ -29,20 +27,16 @@ UGCameraComponent* UGDigicamComponent::GetCameraComponent() const
 
 void UGDigicamComponent::ActivateDigicam()
 {
-	if (CurrentState == EDigicamState::Inactive)
-	{
-		CurrentState = EDigicamState::TimeSetting;
-		G_LOG(TEXT("디카 활성화: 수거 준비"));
-	}
-
 	// 뷰파인더는 디지캠을 보고 있는 동안만 돈다 — 씬을 매 프레임 한 번 더 그리는 비용이다
 	if (UGCameraComponent* CamComp = GetCameraComponent())
 	{
 		CamComp->SetViewfinderActive(true);
 	}
 
-	UpdateSearch();
-	BroadcastSearchState();
+	// 닫혀 있는 동안 진행도가 올라 고른 좌표가 열렸을 수 있다
+	CurrentState = EDigicamState::Browsing;
+	RefreshSelection();
+	G_LOG(TEXT("디지캠 활성화"));
 }
 
 void UGDigicamComponent::DeactivateDigicam()
@@ -56,55 +50,85 @@ void UGDigicamComponent::DeactivateDigicam()
 		CamComp->SetViewfinderActive(false);
 	}
 
-	G_LOG(TEXT("디카 비활성화: 귀가 상태 유지"));
+	G_LOG(TEXT("디지캠 비활성화"));
 }
 
-void UGDigicamComponent::HandleVerticalInput(float Value)
+TArray<FSpacetimeData> UGDigicamComponent::GetListedCoordinates() const
 {
-	if (Value == 0.0f) return;
-
-	// 시간 체크: 현재 시간 - 마지막 입력 시간이 지연 시간보다 작으면 무시
-	float CurrentTime = GetWorld()->GetTimeSeconds();
-	if (CurrentTime - LastVerticalInputTime < InputDelay) return;
-
-	// 입력 허용 시 시간 갱신
-	LastVerticalInputTime = CurrentTime;
-
-	if (CurrentState == EDigicamState::TimeSetting)
+	TArray<FSpacetimeData> Result;
+	if (const UGSpacetimeSubsystem* SpacetimeSS = GetSpacetime())
 	{
-		SelectedYear += (Value > 0) ? 1 : -1;
-		G_LOG(TEXT("연도 조절: %d"), SelectedYear);
-	}
-	else if (CurrentState == EDigicamState::LocationFocus || CurrentState == EDigicamState::ReadyToSnap)
-	{
-		SelectedAreaCode += (Value > 0) ? 1 : -1;
-		G_LOG(TEXT("구역 코드 조절: %d"), SelectedAreaCode);
+		SpacetimeSS->GetAllCoordinates(Result);
 	}
 
-	UpdateSearch();
+	Result.RemoveAll([](const FSpacetimeData& Row) { return !Row.bListed; });
+	Result.Sort([](const FSpacetimeData& A, const FSpacetimeData& B)
+	{
+		if (A.TargetYear != B.TargetYear) return A.TargetYear < B.TargetYear;
+		if (A.Month != B.Month) return A.Month < B.Month;
+		if (A.Day != B.Day) return A.Day < B.Day;
+		return A.AreaCode < B.AreaCode;
+	});
+	return Result;
 }
 
-void UGDigicamComponent::HandleHorizontalInput(float Value)
+void UGDigicamComponent::SelectCoordinate(const FSpacetimeData& Coordinate)
 {
-	if (Value == 0.0f) return;
+	SelectedCoordinate = Coordinate;
+	bHasSelection = true;
+	RefreshSelection();
+}
 
-	float CurrentTime = GetWorld()->GetTimeSeconds();
-	if (CurrentTime - LastHorizontalInputTime < InputDelay) return;
-	
-	LastHorizontalInputTime = CurrentTime;
+bool UGDigicamComponent::IsCoordinateUnlocked(const FSpacetimeData& Coordinate) const
+{
+	const UGSpacetimeSubsystem* SpacetimeSS = GetSpacetime();
+	return SpacetimeSS && SpacetimeSS->IsSpacetimeUnlocked(Coordinate);
+}
 
-	if (CurrentState == EDigicamState::TimeSetting && Value > 0)
+bool UGDigicamComponent::IsCurrentLocation(const FSpacetimeData& Coordinate) const
+{
+	const UGSpacetimeSubsystem* SpacetimeSS = GetSpacetime();
+	return SpacetimeSS && SpacetimeSS->HasCurrentLocation()
+		&& SpacetimeSS->GetCurrentLocation().IsSameCoordinate(Coordinate);
+}
+
+bool UGDigicamComponent::CanTravel() const
+{
+	const UGSpacetimeSubsystem* SpacetimeSS = GetSpacetime();
+	return CurrentState == EDigicamState::Ready
+		&& SpacetimeSS && !SpacetimeSS->IsTravelInProgress()
+		&& !IsCurrentLocation(SelectedCoordinate);
+}
+
+void UGDigicamComponent::RefreshSelection()
+{
+	SelectionResult = ESpacetimeSearchResult::NoMatch;
+	if (bHasSelection)
 	{
-		CurrentState = EDigicamState::LocationFocus;
-		G_LOG(TEXT("모드 전환: 장소 설정"));
-		BroadcastSearchState();
+		if (const UGSpacetimeSubsystem* SpacetimeSS = GetSpacetime())
+		{
+			FSpacetimeData Latest;
+			SelectionResult = SpacetimeSS->SearchSpacetime(SelectedCoordinate.TargetYear, SelectedCoordinate.AreaCode, Latest);
+			if (SelectionResult != ESpacetimeSearchResult::NoMatch)
+			{
+				// DT 행이 바뀌었을 수 있으니 최신 값으로 갈아끼운다
+				SelectedCoordinate = Latest;
+			}
+		}
 	}
-	else if ((CurrentState == EDigicamState::LocationFocus || CurrentState == EDigicamState::ReadyToSnap) && Value < 0)
+
+	// 디지캠을 넣은 상태에서는 판정만 갱신하고 Inactive를 유지한다
+	if (CurrentState != EDigicamState::Inactive)
 	{
-		CurrentState = EDigicamState::TimeSetting;
-		G_LOG(TEXT("모드 전환: 연도 설정"));
-		BroadcastSearchState();
+		CurrentState = SelectionResult == ESpacetimeSearchResult::Found ? EDigicamState::Ready : EDigicamState::Browsing;
 	}
+
+	BroadcastSelection();
+}
+
+void UGDigicamComponent::BroadcastSelection()
+{
+	OnSelectionChanged.Broadcast(SelectedCoordinate, SelectionResult, CurrentState);
 }
 
 void UGDigicamComponent::HandleShutter()
@@ -124,7 +148,7 @@ void UGDigicamComponent::HandleShutter()
 		return;
 	}
 
-	UGSpacetimeSubsystem* SpacetimeSS = GetWorld()->GetGameInstance()->GetSubsystem<UGSpacetimeSubsystem>();
+	UGSpacetimeSubsystem* SpacetimeSS = GetSpacetime();
 
 	// 이동 페이드 중에는 화면이 이미 걷히는 중이라 의미 있는 사진이 나오지 않는다
 	if (SpacetimeSS && SpacetimeSS->IsTravelInProgress())
@@ -146,7 +170,7 @@ void UGDigicamComponent::HandleShutter()
 		Meta.InGameYear = Here.TargetYear;
 		Meta.PlaceName  = Here.PlaceName;
 		Meta.AreaCode   = Here.AreaCode;
-		Meta.StoryDate  = Here.StoryDate;
+		Meta.StoryDate  = Here.GetDateText();
 		PlaceSubjectID  = Here.PhotoSubjectID;
 	}
 	else
@@ -170,47 +194,15 @@ void UGDigicamComponent::HandleShutter()
 
 void UGDigicamComponent::HandleTravel()
 {
-	UGSpacetimeSubsystem* SpacetimeSS = GetWorld()->GetGameInstance()->GetSubsystem<UGSpacetimeSubsystem>();
+	UGSpacetimeSubsystem* SpacetimeSS = GetSpacetime();
 
-	if (CurrentState != EDigicamState::ReadyToSnap || (SpacetimeSS && SpacetimeSS->IsTravelInProgress()))
+	if (!SpacetimeSS || !CanTravel())
 	{
-		G_WARN(TEXT("좌표 불일치 또는 이동 중 — 이동 불가"));
-		OnShutterDenied.Broadcast(LastSearchResult);
+		G_WARN(TEXT("디지캠: 이동 불가 — 좌표를 고르지 않았거나 잠겨 있거나, 이미 그곳이거나, 이동 중입니다."));
+		OnTravelDenied.Broadcast(SelectionResult);
 		return;
 	}
 
-	if (!SpacetimeSS) return;
-
-	G_LOG(TEXT("시공간 이동: %s"), *CurrentMatchedData.PlaceName.ToString());
-	SpacetimeSS->ExecuteTravel(CurrentMatchedData);
+	G_LOG(TEXT("시공간 이동: %s (%s)"), *SelectedCoordinate.PlaceName.ToString(), *SelectedCoordinate.GetDateText().ToString());
+	SpacetimeSS->ExecuteTravel(SelectedCoordinate);
 }
-
-void UGDigicamComponent::UpdateSearch()
-{
-	if (!GetWorld() || !GetWorld()->GetGameInstance()) return;
-
-	// GetWorld()를 거쳐서 서브시스템에 접근
-	UGSpacetimeSubsystem* SpacetimeSS = GetWorld()->GetGameInstance()->GetSubsystem<UGSpacetimeSubsystem>();
-	if (SpacetimeSS)
-	{
-		// 서브시스템에 검색 위임 및 결과 저장
-		LastSearchResult = SpacetimeSS->SearchSpacetime(SelectedYear, SelectedAreaCode, CurrentMatchedData);
-
-		if (LastSearchResult == ESpacetimeSearchResult::Found)
-		{
-			CurrentState = EDigicamState::ReadyToSnap;
-		}
-		else if (CurrentState == EDigicamState::ReadyToSnap)
-		{
-			CurrentState = EDigicamState::LocationFocus;
-		}
-
-		BroadcastSearchState();
-	}
-}
-
-void UGDigicamComponent::BroadcastSearchState()
-{
-	OnDigicamSearchUpdated.Broadcast(SelectedYear, SelectedAreaCode, CurrentMatchedData, CurrentState, LastSearchResult);
-}
-

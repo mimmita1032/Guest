@@ -27,6 +27,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Spacetime")
 	ESpacetimeSearchResult SearchSpacetime(int32 Year, int32 AreaCode, FSpacetimeData& OutData) const;
 
+	// DT_SpacetimeData의 모든 좌표 행 (이동 탭 목록의 원천)
+	UFUNCTION(BlueprintCallable, Category = "Spacetime")
+	void GetAllCoordinates(TArray<FSpacetimeData>& OutRows) const;
+
 	// 스토리 진행도 대비 해금 여부 (GQuestSubsystem::GetStoryProgress()와 대조)
 	UFUNCTION(BlueprintPure, Category = "Spacetime")
 	bool IsSpacetimeUnlocked(const FSpacetimeData& Data) const;

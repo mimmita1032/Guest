@@ -6,7 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "GQuestReachTrigger.generated.h"
 
-// 레벨 진입만으로 Reach 타입 퀘스트 목표를 완료 처리해야 하는 경우(귀가 등)에 목적지 레벨에 배치.
+// 레벨 진입만으로 Reach 타입 퀘스트 목표를 완료 처리해야 하는 경우(주점 귀환 등)에 목적지 레벨에 배치.
 // 디지캠 시공간 이동으로 이 레벨에 도착하면 BeginPlay에서 자동으로 목표를 갱신한다.
 UCLASS()
 class GUEST_API AGQuestReachTrigger : public AActor

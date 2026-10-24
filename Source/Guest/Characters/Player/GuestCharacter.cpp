@@ -248,11 +248,6 @@ void AGuestCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
           GIC->BindAction(RawJump, ETriggerEvent::Completed, this, &ACharacter::StopJumping); 
        }
        
-       if (IA_DigicamControl)
-       {
-          GIC->BindAction(IA_DigicamControl, ETriggerEvent::Triggered, this, &AGuestCharacter::DigicamControlAction);
-       }
-
        if (IA_DigicamShutter)
        {
           GIC->BindAction(IA_DigicamShutter, ETriggerEvent::Started, this, &AGuestCharacter::DigicamShutterAction);
@@ -361,17 +356,6 @@ void AGuestCharacter::JumpAction(const FInputActionValue& Value)
 
 
 #pragma region Digicam
-void AGuestCharacter::DigicamControlAction(const FInputActionValue& Value)
-{
-    FVector2D ControlVector = Value.Get<FVector2D>();
-
-    if (DigicamComponent)
-    {
-       DigicamComponent->HandleHorizontalInput(ControlVector.X);
-       DigicamComponent->HandleVerticalInput(ControlVector.Y);
-    }
-}
-
 void AGuestCharacter::DigicamShutterAction(const FInputActionValue& Value)
 {
     if (DigicamComponent)
