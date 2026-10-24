@@ -30,6 +30,15 @@ public:
 
 protected:
 	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+
+	// 디지캠 액정 표시: 현재 좌표 날짜 + 게임 시계 (예: 2010.05.12 09:00)
+	void UpdateStamp();
+
+	// 게임 시계가 바뀔 때 (GSpacetimeSubsystem::OnTimeChanged)
+	UFUNCTION()
+	void HandleTimeChanged(float CurrentHour);
     
 protected:
 	// --- UI 컴포넌트 바인딩 ---
@@ -44,6 +53,19 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> Text_Battery;
+
+	// --- 액정 표시 (없으면 무시) ---
+	// 날짜 스탬프: 현재 좌표의 날짜 + 게임 시계
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> Txt_Stamp;
+
+	// REC 타이머: 이번 플레이 세션 경과 시간
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> Txt_Timer;
+
+	// 마지막으로 표시한 분/초 — 같은 값이면 SetText를 건너뛴다
+	int32 LastStampMinute = -1;
+	int32 LastTimerSecond = -1;
 
 	// --- 퀵슬롯 이미지 바인딩 (4칸으로 복구) ---
 	UPROPERTY(meta = (BindWidgetOptional))
