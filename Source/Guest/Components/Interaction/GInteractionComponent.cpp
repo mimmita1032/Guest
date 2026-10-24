@@ -57,6 +57,12 @@ void UGInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	}
 }
 
+#if ENABLE_DRAW_DEBUG
+static TAutoConsoleVariable<int32> CVarGuestDebugInteraction(
+	TEXT("guest.Debug.Interaction"), 0,
+	TEXT("1이면 상호작용 판정 라인을 화면에 그린다"), ECVF_Cheat);
+#endif
+
 AActor* UGInteractionComponent::FindInteractable() const
 {
 	// 소유자 확인 및 시선 기준 시작점 설정
@@ -76,9 +82,14 @@ AActor* UGInteractionComponent::FindInteractable() const
 	// 라인 트레이스 실행 (Visibility 채널 사용)
 	bool bHit = GetWorld()->LineTraceSingleByChannel(HitResult, Start, End, ECC_Visibility, Params);
 
-	// 디버그 라인 그리기 (히트: 초록, 실패: 빨강)
-	FColor DebugColor = bHit ? FColor::Green : FColor::Red;
-	DrawDebugLine(GetWorld(), Start, End, DebugColor, false, 0.1f, 0, 1.0f);
+#if ENABLE_DRAW_DEBUG
+	// 디버그 라인 (히트: 초록, 실패: 빨강). 기본은 꺼져 있다 — 콘솔에서 guest.Debug.Interaction 1
+	if (CVarGuestDebugInteraction.GetValueOnGameThread())
+	{
+		const FColor DebugColor = bHit ? FColor::Green : FColor::Red;
+		DrawDebugLine(GetWorld(), Start, End, DebugColor, false, 0.1f, 0, 1.0f);
+	}
+#endif
 
 	if (bHit)
 	{

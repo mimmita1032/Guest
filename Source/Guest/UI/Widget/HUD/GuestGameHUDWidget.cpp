@@ -4,6 +4,7 @@
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Components/Image.h"
+#include "Components/PanelWidget.h"
 #include "Guest/Characters/Player/GuestCharacter.h"
 #include "Guest/Components/CharacterComponents/GuestPawnUIComponent.h"
 #include "Guest/Components/CharacterComponents/GInventoryComponent.h"
@@ -152,6 +153,13 @@ void UGuestGameHUDWidget::UpdateQuickSlotsUI()
         UImage* TargetImage = QuickSlotImages[i];
         if (!TargetImage) continue;
 
+        // 칸 전체(테두리 포함) — 빈 칸은 테두리째 숨긴다. 빈 회색 상자가 떠 있으면 미완성처럼 보인다
+        UWidget* SlotRoot = TargetImage;
+        while (SlotRoot->GetParent() && SlotRoot->GetParent()->GetFName() != FName(TEXT("Box_QuickSlots")))
+        {
+            SlotRoot = SlotRoot->GetParent();
+        }
+
         FInventoryItemHandle QuickHandle = InvComp->GetQuickSlotItem(i);
         TSoftObjectPtr<UTexture2D> IconToSet = nullptr;
 
@@ -171,10 +179,12 @@ void UGuestGameHUDWidget::UpdateQuickSlotsUI()
         {
             TargetImage->SetBrushFromSoftTexture(IconToSet);
             TargetImage->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+            SlotRoot->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
         }
         else
         {
             TargetImage->SetVisibility(ESlateVisibility::Hidden);
+            SlotRoot->SetVisibility(ESlateVisibility::Collapsed);
         }
     }
 }
