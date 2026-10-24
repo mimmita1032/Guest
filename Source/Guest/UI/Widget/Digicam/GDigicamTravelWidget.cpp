@@ -43,6 +43,7 @@ void UGDigicamTravelWidget::RebuildList()
 	const FSpacetimeData Selected = Digicam->GetSelectedCoordinate();
 	const bool bHasSelection = Digicam->HasSelection();
 	UGCoordinateEntryWidget* FirstUnlocked = nullptr;
+	UGCoordinateEntryWidget* CurrentEntry = nullptr;
 	bool bSelectionListed = false;
 
 	for (const FSpacetimeData& Row : Digicam->GetListedCoordinates())
@@ -70,6 +71,10 @@ void UGDigicamTravelWidget::RebuildList()
 		}
 
 		Entries.Add(Entry);
+		if (bCurrent)
+		{
+			CurrentEntry = Entry;
+		}
 		if (!FirstUnlocked && bUnlocked && !bCurrent)
 		{
 			FirstUnlocked = Entry;
@@ -82,9 +87,11 @@ void UGDigicamTravelWidget::RebuildList()
 	}
 
 	// 고른 좌표가 없으면 갈 수 있는 첫 좌표를 미리 골라 둔다 — 패드에서 바로 이동할 수 있게
-	if (!bSelectionListed && FirstUnlocked)
+	// 갈 곳이 하나도 없으면 지금 서 있는 좌표라도 보여 준다 (상세 칸이 비지 않게, 이동 버튼은 꺼진다)
+	UGCoordinateEntryWidget* DefaultEntry = FirstUnlocked ? FirstUnlocked : CurrentEntry;
+	if (!bSelectionListed && DefaultEntry)
 	{
-		Digicam->SelectCoordinate(FirstUnlocked->GetCoordinate());
+		Digicam->SelectCoordinate(DefaultEntry->GetCoordinate());
 	}
 }
 
