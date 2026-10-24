@@ -62,7 +62,7 @@ struct FQuestObjectiveData
 
 	// UI에 표시할 목표 설명
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest|Objective")
-	FString ObjectiveText;
+	FText ObjectiveText;
 };
 
 /*=================
@@ -106,10 +106,10 @@ struct FQuestData : public FTableRowBase
 	EQuestType QuestType = EQuestType::Sub;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest|Identity")
-	FString QuestName;
+	FText QuestName;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest|Identity")
-	FString Description;
+	FText Description;
 
 	// 이 퀘스트가 발생 가능한 시간대
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quest|Prerequisites")

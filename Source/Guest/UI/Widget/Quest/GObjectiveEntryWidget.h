@@ -15,7 +15,7 @@ class GUEST_API UGObjectiveEntryWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	void Setup(const FString& InObjectiveText, bool bCompleted);
+	void Setup(const FText& InObjectiveText, bool bCompleted);
 
 protected:
 	UPROPERTY(meta = (BindWidget))

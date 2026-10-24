@@ -81,7 +81,7 @@ void ABarCustomerNPC::Interact_Implementation(AActor* Interactor)
 
 FText ABarCustomerNPC::GetInteractText_Implementation() const
 {
-	return FText::FromString(TEXT("대화하기"));
+	return NSLOCTEXT("GuestInteract", "Talk", "대화하기");
 }
 
 void ABarCustomerNPC::StartBarDialogue()

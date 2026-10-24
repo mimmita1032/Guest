@@ -52,8 +52,8 @@ void UGuestDialogueWidgetBase::ShowCurrentNode()
 		return;
 	}
 
-	if (Text_SpeakerName)  Text_SpeakerName->SetText(FText::FromString(Node->SpeakerName));
-	if (Text_DialogueLine) Text_DialogueLine->SetText(FText::FromString(Node->DialogueText));
+	if (Text_SpeakerName)  Text_SpeakerName->SetText(Node->SpeakerName);
+	if (Text_DialogueLine) Text_DialogueLine->SetText(Node->DialogueText);
 
 	if (!Node->QuestEventID.IsNone())
 	{
@@ -100,13 +100,13 @@ void UGuestDialogueWidgetBase::ShowCurrentNode()
 
 			if (!Node->PlayerResponseText.IsEmpty())
 			{
-				Text_PlayerResponse->SetText(FText::FromString(Node->PlayerResponseText));
+				Text_PlayerResponse->SetText(Node->PlayerResponseText);
 			}
 			else
 			{
 				const FText DefaultText = Node->NextNodeID.IsNone()
-					? FText::FromString(TEXT("대화 종료"))
-					: FText::FromString(TEXT("계속"));
+					? NSLOCTEXT("GuestDialogue", "EndDialogue", "대화 종료")
+					: NSLOCTEXT("GuestDialogue", "Continue", "계속");
 				Text_PlayerResponse->SetText(DefaultText);
 			}
 		}

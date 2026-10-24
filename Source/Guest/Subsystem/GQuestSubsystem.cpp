@@ -80,7 +80,7 @@ void UGQuestSubsystem::AcceptQuest(FName QuestID)
 	ActiveQuests.Add(QuestID, RuntimeData);
 
 	G_LOG(TEXT("퀘스트 시스템: [%s] '%s' 수락 완료 (단계 %d개)"),
-		*QuestID.ToString(), *Data->QuestName, Data->Steps.Num());
+		*QuestID.ToString(), *Data->QuestName.ToString(), Data->Steps.Num());
 
 	OnQuestListChanged.Broadcast();
 }
@@ -211,7 +211,7 @@ void UGQuestSubsystem::CompleteQuest(FName QuestID)
 	ActiveQuests.Remove(QuestID);
 	CompletedQuests.Add(QuestID);
 
-	G_LOG(TEXT("퀘스트 시스템: [%s] '%s' 완료!"), *QuestID.ToString(), *Data->QuestName);
+	G_LOG(TEXT("퀘스트 시스템: [%s] '%s' 완료!"), *QuestID.ToString(), *Data->QuestName.ToString());
 
 	// TODO: RewardItemID 기반 보상 아이템 인벤토리에 지급
 	if (!Data->RewardItemID.IsNone())

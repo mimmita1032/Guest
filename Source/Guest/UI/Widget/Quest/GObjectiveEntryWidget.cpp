@@ -13,9 +13,9 @@ void UGObjectiveEntryWidget::NativeOnInitialized()
 	UGuestBlueprintLibrary::ApplyAutoWrap(Text_Objective, ObjectiveWrapTextAt);
 }
 
-void UGObjectiveEntryWidget::Setup(const FString& InObjectiveText, bool bCompleted)
+void UGObjectiveEntryWidget::Setup(const FText& InObjectiveText, bool bCompleted)
 {
-	if (Text_Objective) Text_Objective->SetText(FText::FromString(InObjectiveText));
+	if (Text_Objective) Text_Objective->SetText(InObjectiveText);
 	if (Check_Done)
 	{
 		Check_Done->SetIsChecked(bCompleted);

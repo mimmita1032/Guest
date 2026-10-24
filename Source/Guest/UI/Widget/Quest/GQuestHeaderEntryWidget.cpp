@@ -12,15 +12,15 @@ void UGQuestHeaderEntryWidget::NativeOnInitialized()
 	UGuestBlueprintLibrary::ApplyAutoWrap(Text_Description, HeaderWrapTextAt);
 }
 
-void UGQuestHeaderEntryWidget::Setup(const FString& InQuestName, const FString& InDescription)
+void UGQuestHeaderEntryWidget::Setup(const FText& InQuestName, const FText& InDescription)
 {
 	if (Text_QuestName)
 	{
-		Text_QuestName->SetText(FText::FromString(InQuestName));
+		Text_QuestName->SetText(InQuestName);
 	}
 
 	if (Text_Description)
 	{
-		Text_Description->SetText(FText::FromString(InDescription));
+		Text_Description->SetText(InDescription);
 	}
 }

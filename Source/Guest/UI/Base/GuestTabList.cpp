@@ -48,10 +48,10 @@ void UGuestTabList::HandleTabCreation_Implementation(FName TabNameID, UCommonBut
 		return;
 	}
 
-	// 옵션 화면의 기존 탭 ID. 스트링 테이블로 옮기기 전까지의 기본값.
-	if (TabNameID == FName("Tab_General"))       GuestTab->SetTabName(FText::FromString(TEXT("일반")));
-	else if (TabNameID == FName("Tab_Graphics")) GuestTab->SetTabName(FText::FromString(TEXT("그래픽")));
-	else if (TabNameID == FName("Tab_Sound"))    GuestTab->SetTabName(FText::FromString(TEXT("소리")));
-	else if (TabNameID == FName("Tab_Controls")) GuestTab->SetTabName(FText::FromString(TEXT("입력")));
+	// 옵션 화면의 기존 탭 ID 기본 라벨. 로컬라이즈 수집 대상.
+	if (TabNameID == FName("Tab_General"))       GuestTab->SetTabName(NSLOCTEXT("GuestOptions", "Tab_General", "일반"));
+	else if (TabNameID == FName("Tab_Graphics")) GuestTab->SetTabName(NSLOCTEXT("GuestOptions", "Tab_Graphics", "그래픽"));
+	else if (TabNameID == FName("Tab_Sound"))    GuestTab->SetTabName(NSLOCTEXT("GuestOptions", "Tab_Sound", "소리"));
+	else if (TabNameID == FName("Tab_Controls")) GuestTab->SetTabName(NSLOCTEXT("GuestOptions", "Tab_Controls", "입력"));
 	else                                         GuestTab->SetTabName(FText::FromName(TabNameID));
 }
