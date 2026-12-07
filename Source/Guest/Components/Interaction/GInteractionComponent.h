@@ -34,6 +34,14 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Interaction")
 	float InteractionRange = 300.0f;
 
+	// 시선에 걸린 것이 없을 때 발 주변에서 대상을 찾는 반경
+	UPROPERTY(EditAnywhere, Category = "Interaction")
+	float NearbyInteractionRadius = 180.0f;
+
+	// 발 주변 탐색에서 정면으로 인정하는 범위. 바라보는 방향과의 내적이 이 값보다 작으면 제외한다
+	UPROPERTY(EditAnywhere, Category = "Interaction")
+	float NearbyInteractionMinDot = 0.3f;
+
 	UPROPERTY(VisibleInstanceOnly, Category = "Interaction")
 	TObjectPtr<AActor> FocusedActor;
 

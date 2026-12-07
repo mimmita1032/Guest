@@ -4,9 +4,12 @@
 #include "GInventorySlotWidget.h"
 #include "GInventoryItemWidget.h"
 #include "GEquipSlotWidget.h"
+#include "GItemDragDropOperation.h"
 #include "GQuickSlotWidget.h"
 #include "Components/UniformGridPanel.h"
 #include "Components/UniformGridSlot.h"
+#include "Components/SizeBox.h"
+#include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Guest/Components/CharacterComponents/GInventoryComponent.h"
@@ -190,6 +193,14 @@ void UGInventoryWidget::OnRefreshInventory()
 	const int32 Rows      = InventoryComponent->Rows;
 	const int32 TotalSlots = Columns * Rows;
 
+	// 아이템은 SlotSize 간격으로 놓이므로 칸도 정확히 SlotSize여야 한다.
+	// 칸 위젯이 제 크기를 따로 갖고 있으면 어긋나므로, 여기서 크기를 고정한 상자로 감싼다
+	Grid_Inventory->SetSlotPadding(FMargin(0.f));
+
+	// 칸 번호(행 * 열 수 + 열) 순서. 만들지 못한 칸은 nullptr
+	TArray<UGInventorySlotWidget*> CellWidgets;
+	CellWidgets.Init(nullptr, TotalSlots);
+
 	for (int32 i = 0; i < TotalSlots; ++i)
 	{
 		if (UGInventorySlotWidget* NewSlot = CreateWidget<UGInventorySlotWidget>(GetOwningPlayer(), SlotWidgetClass))
@@ -197,10 +208,13 @@ void UGInventoryWidget::OnRefreshInventory()
 			const int32 Row = i / Columns;
 			const int32 Col = i % Columns;
 
-			NewSlot->SetSlotPosition(Col, Row);
-			NewSlot->OnSlotItemDropped.AddDynamic(this, &UGInventoryWidget::HandleSlotItemDropped);
+			USizeBox* CellBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+			CellBox->SetWidthOverride(SlotSize);
+			CellBox->SetHeightOverride(SlotSize);
+			CellBox->AddChild(NewSlot);
+			CellWidgets[i] = NewSlot;
 
-			if (UUniformGridSlot* GridSlot = Grid_Inventory->AddChildToUniformGrid(NewSlot, Row, Col))
+			if (UUniformGridSlot* GridSlot = Grid_Inventory->AddChildToUniformGrid(CellBox, Row, Col))
 			{
 				GridSlot->SetHorizontalAlignment(HAlign_Fill);
 				GridSlot->SetVerticalAlignment(VAlign_Fill);
@@ -242,6 +256,18 @@ void UGInventoryWidget::OnRefreshInventory()
 					CanvasSlot->SetAutoSize(false);
 					CanvasSlot->SetPosition(FVector2D(RenderData.Position.X * SlotSize, RenderData.Position.Y * SlotSize));
 					CanvasSlot->SetSize(FVector2D(RenderData.GridSize.X * SlotSize, RenderData.GridSize.Y * SlotSize));
+				}
+			}
+
+			// 아이템이 차지한 칸을 표시한다. 그림에 투명한 부분이 많아도 어디까지 차 있는지 보인다
+			for (int32 Y = RenderData.Position.Y; Y < RenderData.Position.Y + RenderData.GridSize.Y; ++Y)
+			{
+				for (int32 X = RenderData.Position.X; X < RenderData.Position.X + RenderData.GridSize.X; ++X)
+				{
+					if (X < Columns && Y < Rows && CellWidgets[Y * Columns + X])
+					{
+						CellWidgets[Y * Columns + X]->SetOccupied(true);
+					}
 				}
 			}
 			continue;
@@ -315,9 +341,61 @@ void UGInventoryWidget::HandleItemDroppedOutside(FInventoryItemHandle Handle)
 	InventoryComponent->DropItem(Handle);
 }
 
-void UGInventoryWidget::HandleSlotItemDropped(FInventoryItemHandle Handle, int32 TargetX, int32 TargetY)
+bool UGInventoryWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
 {
-	if (!Handle.IsValid()) return;
-	if (!InventoryComponent) return;
-	InventoryComponent->MoveItem(Handle, TargetX, TargetY);
+	Super::NativeOnDrop(InGeometry, InDragDropEvent, InOperation);
+
+	const UGItemDragDropOperation* DragOp = Cast<UGItemDragDropOperation>(InOperation);
+	if (!DragOp || !DragOp->DraggedHandle.IsValid() || !InventoryComponent || !Canvas_Items) return false;
+
+	// 인벤토리 창 안에 놓인 것은 전부 여기서 받는다.
+	// 받지 않으면 끌기가 취소된 것으로 처리돼, 칸을 조금만 빗나가도 아이템이 바닥에 버려진다
+	const FVector2D CursorInGrid = Canvas_Items->GetCachedGeometry().AbsoluteToLocal(InDragDropEvent.GetScreenSpacePosition());
+	MoveItemToNearestCell(DragOp->DraggedHandle, CursorInGrid - DragOp->GrabOffset);
+	return true;
+}
+
+void UGInventoryWidget::MoveItemToNearestCell(FInventoryItemHandle Handle, FVector2D ItemTopLeftInGrid)
+{
+	if (SlotSize <= 0.f) return;
+
+	const FIntPoint ItemSize = InventoryComponent->GetItemSize(Handle);
+	const FVector2D Wanted   = ItemTopLeftInGrid / SlotSize;   // 칸 단위, 소수 포함
+	const FIntPoint MaxCell(InventoryComponent->Columns - ItemSize.X, InventoryComponent->Rows - ItemSize.Y);
+
+	// 격자에서 한 칸 넘게 벗어난 곳(장비 칸 옆 여백 등)에 놓았으면 옮기려던 게 아니다
+	if (Wanted.X < -1.f || Wanted.Y < -1.f || Wanted.X > MaxCell.X + 1.f || Wanted.Y > MaxCell.Y + 1.f) return;
+
+	// 보이는 그림에 가장 가까운 칸부터, 막혀 있으면 바로 옆 칸까지 찾아본다
+	const FIntPoint Center(
+		FMath::Clamp(FMath::RoundToInt32(Wanted.X), 0, FMath::Max(MaxCell.X, 0)),
+		FMath::Clamp(FMath::RoundToInt32(Wanted.Y), 0, FMath::Max(MaxCell.Y, 0)));
+
+	bool      bFound = false;
+	FIntPoint Best   = Center;
+	double    BestDistSq = TNumericLimits<double>::Max();
+
+	for (int32 DY = -1; DY <= 1; ++DY)
+	{
+		for (int32 DX = -1; DX <= 1; ++DX)
+		{
+			const FIntPoint Cell(Center.X + DX, Center.Y + DY);
+			if (!InventoryComponent->CanMoveItemTo(Handle, Cell.X, Cell.Y)) continue;
+
+			const double DistSq = FVector2D::DistSquared(Wanted, FVector2D(Cell.X, Cell.Y));
+			if (DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				Best       = Cell;
+				bFound     = true;
+			}
+		}
+	}
+
+	if (!bFound || Best == InventoryComponent->GetItemPosition(Handle)) return;
+
+	if (InventoryComponent->MoveItem(Handle, Best.X, Best.Y))
+	{
+		UGuestSoundSubsystem::PlayUIClick(this, AudioDataAsset);
+	}
 }

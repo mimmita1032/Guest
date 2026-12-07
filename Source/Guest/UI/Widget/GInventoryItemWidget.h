@@ -38,6 +38,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory|Item")
 	void SetInteractionLocked(bool bLocked) { bInteractionLocked = bLocked; }
 
+	// 끌기 시작할 때 반투명하게 바꿔 둔 것을 되돌린다
+	void RestoreAfterDrag();
+
 protected:
 	virtual FReply NativeOnMouseButtonDown(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual void NativeOnDragDetected(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent, UDragDropOperation*& OutOperation) override;
@@ -65,7 +68,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UTexture2D> CachedRuntimeIcon;
 
-	float CachedSlotSize = 60.0f;
+	float CachedSlotSize = 72.0f;
 
 	bool bInteractionLocked = false;
 };

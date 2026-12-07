@@ -75,6 +75,17 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory|Drop")
 	TSubclassOf<AGItemPickup> DropPickupClass;
 
+	// 버릴 때 캐릭터 앞으로 얼마나 떨어뜨려 놓을지
+	UPROPERTY(EditDefaultsOnly, Category = "Inventory|Drop")
+	float DropForwardDistance = 100.f;
+
+	// 버릴 자리의 바닥을 찾는 범위. 캐릭터 중심 높이에서 위로 이만큼, 아래로 이만큼 살핀다
+	UPROPERTY(EditDefaultsOnly, Category = "Inventory|Drop")
+	float DropGroundTraceUp = 60.f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Inventory|Drop")
+	float DropGroundTraceDown = 500.f;
+
 	// ─── 기본 인벤토리(Grid) API ───
 	
 	// 아이템 정의로부터 인스턴스 생성 후 인벤토리에 자동 배치

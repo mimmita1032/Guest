@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "GInteractionComponent.h"
+#include "Engine/OverlapResult.h"
 #include "Guest/Components/Interaction/GInteractionComponent.h"
 #include "Guest/Interfaces/GInteractableInterface.h"
 #include "Guest/Utils/GLog.h"
@@ -104,8 +105,36 @@ AActor* UGInteractionComponent::FindInteractable() const
 		}
 	}
 
-	// 아무것도 맞지 않았거나 상호작용 객체가 아닐 경우
-	return nullptr;
+	// 시선에 걸린 것이 없으면 발 앞 가까이에 있는 것을 찾는다.
+	// 시선은 아래로 일정 각도까지만 내려가서, 바닥에 놓인 낮은 물건에는 직선이 닿지 않는다
+	TArray<FOverlapResult> Overlaps;
+	const FVector Center = Owner->GetActorLocation();
+	GetWorld()->OverlapMultiByChannel(Overlaps, Center, FQuat::Identity, ECC_Visibility,
+		FCollisionShape::MakeSphere(NearbyInteractionRadius), Params);
+
+	const FVector Forward = FRotator(0.f, Rotation.Yaw, 0.f).Vector();
+	AActor* Nearest       = nullptr;
+	float   NearestDistSq = TNumericLimits<float>::Max();
+
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		AActor* Candidate = Overlap.GetActor();
+		if (!Candidate || !Candidate->GetClass()->ImplementsInterface(UGInteractableInterface::StaticClass())) continue;
+
+		// 등 뒤에 있는 것은 잡지 않는다. 높이 차는 무시하고 수평 방향만 본다
+		FVector ToCandidate = Candidate->GetComponentsBoundingBox().GetCenter() - Center;
+		ToCandidate.Z = 0.f;
+		const float DistSq = ToCandidate.SizeSquared();
+		if (DistSq > KINDA_SMALL_NUMBER && FVector::DotProduct(ToCandidate.GetUnsafeNormal(), Forward) < NearbyInteractionMinDot) continue;
+
+		if (DistSq < NearestDistSq)
+		{
+			NearestDistSq = DistSq;
+			Nearest       = Candidate;
+		}
+	}
+
+	return Nearest;
 }
 
 void UGInteractionComponent::DoInteract()

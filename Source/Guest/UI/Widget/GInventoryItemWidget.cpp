@@ -81,12 +81,17 @@ void UGInventoryItemWidget::NativeOnDragDetected(const FGeometry& InGeometry, co
 	DragOp->DraggedHandle     = ItemHandle;
 	DragOp->DefaultDragVisual = DragVisual;
 	DragOp->Pivot             = EDragPivot::MouseDown;
+	DragOp->SourceWidget      = this;
 
+	// 잡은 지점을 위젯 안 비율로 구한 뒤 칸 크기 기준 픽셀로 바꾼다.
+	// 장비 칸·퀵슬롯에서는 위젯이 아이템 실제 크기와 다르게 그려지기 때문이다
 	const FVector2D LocalMousePos = InGeometry.AbsoluteToLocal(InMouseEvent.GetScreenSpacePosition());
-	DragOp->DragOffset = FIntPoint(
-		FMath::FloorToInt(LocalMousePos.X / CachedSlotSize),
-		FMath::FloorToInt(LocalMousePos.Y / CachedSlotSize)
-	);
+	const FVector2D LocalSize     = InGeometry.GetLocalSize();
+	const FVector2D ItemPixelSize(CachedGridSize.X * CachedSlotSize, CachedGridSize.Y * CachedSlotSize);
+	if (LocalSize.X > 0.f && LocalSize.Y > 0.f)
+	{
+		DragOp->GrabOffset = LocalMousePos / LocalSize * ItemPixelSize;
+	}
 
 	OutOperation = DragOp;
 
@@ -99,9 +104,6 @@ void UGInventoryItemWidget::NativeOnDragCancelled(const FDragDropEvent& InDragDr
 {
 	Super::NativeOnDragCancelled(InDragDropEvent, InOperation);
 
-	SetRenderOpacity(1.0f);
-	SetVisibility(ESlateVisibility::Visible);
-
 	if (UGItemDragDropOperation* DragOp = Cast<UGItemDragDropOperation>(InOperation))
 	{
 		if (DragOp->DraggedHandle.IsValid())
@@ -112,6 +114,12 @@ void UGInventoryItemWidget::NativeOnDragCancelled(const FDragDropEvent& InDragDr
 			G_LOG(TEXT("인벤토리 외부 드롭: OnItemDroppedOutside Broadcast"));
 		}
 	}
+}
+
+void UGInventoryItemWidget::RestoreAfterDrag()
+{
+	SetRenderOpacity(1.0f);
+	SetVisibility(ESlateVisibility::Visible);
 }
 
 void UGInventoryItemWidget::FillSlotContainer(UOverlay* Container, UGInventoryItemWidget* ItemWidget)
