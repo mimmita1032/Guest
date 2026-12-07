@@ -1,6 +1,7 @@
 ﻿// Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "Guest/Environment/Props/GDoorLevelTransition.h"
+#include "Guest/Core/GameInstance/GuestGameInstance.h"
 #include "Guest/Subsystem/GLevelTransferSubsystem.h"
 #include "Guest/Utils/GLog.h"
 #include "Kismet/GameplayStatics.h"
@@ -25,7 +26,13 @@ void AGDoorLevelTransition::Interact_Implementation(AActor* Interactor)
 	}
 
 	// 서브시스템 불러와 목적지 태그를 주입
-	if (UGLevelTransferSubsystem* TransferSubsystem = GetGameInstance()->GetSubsystem<UGLevelTransferSubsystem>())
+	UGuestGameInstance* GI = Cast<UGuestGameInstance>(GetGameInstance());
+	if (!GI)
+	{
+		return;
+	}
+
+	if (UGLevelTransferSubsystem* TransferSubsystem = GI->GetSubsystem<UGLevelTransferSubsystem>())
 	{
 		TransferSubsystem->SetTargetSpawnTag(TargetSpawnTag);
 		G_LOG(TEXT("레벨 이동 문: 이동 준비 완료. 목적지 태그 [%s] 저장됨."), *TargetSpawnTag.ToString());
@@ -33,7 +40,8 @@ void AGDoorLevelTransition::Interact_Implementation(AActor* Interactor)
 
 	// 이동 함수를 호출하여 맵을 전환
 	G_LOG(TEXT("레벨 이동 문: [%s] 레벨로 이동을 시작합니다."), *TargetLevelName.ToString());
-	UGameplayStatics::OpenLevel(this, TargetLevelName);
+	// 문으로 넘어갈 때도 인벤토리·체력을 들고 간다 (시공간 이동과 같은 경로)
+	GI->TravelToLevel(TargetLevelName);
 }
 
 

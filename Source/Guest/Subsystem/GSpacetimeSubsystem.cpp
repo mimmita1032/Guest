@@ -128,9 +128,8 @@ void UGSpacetimeSubsystem::DoTravel()
 
 	if (UGuestGameInstance* GI = Cast<UGuestGameInstance>(GetGameInstance()))
 	{
-		GI->CarryPlayerStateAcrossTravel();
+		GI->TravelToLevel(PendingTravelData.LevelName);
 	}
-	UGameplayStatics::OpenLevel(GetWorld(), PendingTravelData.LevelName);
 }
 
 bool UGSpacetimeSubsystem::FindRowByLevelName(FName LevelName, FSpacetimeData& OutData) const
