@@ -35,6 +35,7 @@ protected:
 	virtual void NativeDestruct() override;
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 	virtual FReply NativeOnMouseButtonUp(const FGeometry& InGeometry, const FPointerEvent& InMouseEvent) override;
+	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
 
 	UFUNCTION()
 	void OnRefreshInventory();
@@ -43,9 +44,8 @@ protected:
 	UFUNCTION()
 	void HandleItemDroppedOutside(FInventoryItemHandle Handle);
 
-	// SlotWidget의 OnSlotItemDropped 델리게이트 수신 → MoveItem 처리
-	UFUNCTION()
-	void HandleSlotItemDropped(FInventoryItemHandle Handle, int32 TargetX, int32 TargetY);
+	// 격자 위(또는 근처)에 놓인 아이템을 가장 가까운 빈자리로 옮긴다. 자리가 없으면 그대로 둔다
+	void MoveItemToNearestCell(FInventoryItemHandle Handle, FVector2D ItemTopLeftInGrid);
 
 	// ItemWidget의 OnItemRightClicked 델리게이트 수신 → 컨텍스트 메뉴 표시 요청
 	UFUNCTION()
@@ -77,7 +77,7 @@ protected:
 	TSubclassOf<UGInventoryItemWidget> ItemWidgetClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory|UI")
-	float SlotSize = 60.0f;
+	float SlotSize = 72.0f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory|Audio")
 	TObjectPtr<UGuestAudioDataAsset> AudioDataAsset;

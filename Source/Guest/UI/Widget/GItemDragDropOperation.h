@@ -7,6 +7,8 @@
 #include "Guest/Items/Instance/GItemInstance.h"
 #include "GItemDragDropOperation.generated.h"
 
+class UGInventoryItemWidget;
+
 UCLASS()
 class GUEST_API UGItemDragDropOperation : public UDragDropOperation
 {
@@ -17,7 +19,18 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory|DragDrop")
 	FInventoryItemHandle DraggedHandle;
 
-	// 아이템 좌상단 기준으로 몇 번째 셀을 클릭했는지
+	// 아이템 좌상단에서 잡은 지점까지의 거리. 인벤토리 칸 크기 기준 픽셀이라
+	// 장비 칸이나 퀵슬롯에서 집어도 같은 단위로 계산된다
 	UPROPERTY(BlueprintReadOnly, Category = "Inventory|DragDrop")
-	FIntPoint DragOffset;
+	FVector2D GrabOffset = FVector2D::ZeroVector;
+
+	// 끌기 시작한 위젯. 끌기가 어떻게 끝나든 반투명 상태를 되돌려 주기 위해 기억한다
+	TWeakObjectPtr<UGInventoryItemWidget> SourceWidget;
+
+protected:
+	virtual void Drop_Implementation(const FPointerEvent& PointerEvent) override;
+	virtual void DragCancelled_Implementation(const FPointerEvent& PointerEvent) override;
+
+private:
+	void RestoreSourceWidget() const;
 };

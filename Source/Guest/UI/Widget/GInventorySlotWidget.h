@@ -4,37 +4,31 @@
 
 #include "CoreMinimal.h"
 #include "CommonUserWidget.h"
-#include "Guest/Items/Instance/GItemInstance.h"
 #include "GInventorySlotWidget.generated.h"
 
 class UImage;
-class UGuestAudioDataAsset;
 
-// 슬롯에 아이템이 드롭됐을 때 소유 GInventoryWidget에 위임하기 위한 델리게이트
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FOnSlotItemDropped, FInventoryItemHandle, Handle, int32, TargetX, int32, TargetY);
-
+// 인벤토리 격자의 칸 배경. 아이템 그림과 끌어 놓기는 UGInventoryWidget이 맡는다.
+// 아이템이 차지한 칸은 옅게 채워서 빈 칸과 구분한다
 UCLASS(Abstract)
 class GUEST_API UGInventorySlotWidget : public UCommonUserWidget
 {
 	GENERATED_BODY()
 
 public:
-	void SetSlotPosition(int32 InX, int32 InY);
-
-	UPROPERTY(BlueprintAssignable, Category = "Inventory|UI")
-	FOnSlotItemDropped OnSlotItemDropped;
+	// 이 칸을 아이템이 차지하고 있는지 표시한다
+	void SetOccupied(bool bOccupied);
 
 protected:
+	// 차지된 칸을 채우는 색. 아이템 그림 밑에 깔린다
+	UPROPERTY(EditDefaultsOnly, Category = "Inventory")
+	FLinearColor OccupiedTint = FLinearColor(0.888f, 0.888f, 0.855f, 0.26f);
+
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UImage> Img_Icon;
 
-	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation) override;
-
-	// ★ Wwise 사운드 데이터 에셋
-	UPROPERTY(EditDefaultsOnly, Category = "Inventory|Audio")
-	TObjectPtr<UGuestAudioDataAsset> AudioDataAsset;
+	virtual void NativeConstruct() override;
 
 private:
-	int32 SlotX = 0;
-	int32 SlotY = 0;
+	bool bIsOccupied = false;
 };

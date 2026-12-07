@@ -199,7 +199,25 @@ bool UGInventoryComponent::DropItem(FInventoryItemHandle Handle)
 	TSubclassOf<AGItemPickup> SpawnClass = DropPickupClass;
 	if (!SpawnClass) SpawnClass = AGItemPickup::StaticClass();
 
-	const FVector SpawnLoc = Owner->GetActorLocation() + Owner->GetActorForwardVector() * 100.f;
+	// 캐릭터 앞에 내려놓되, 앞이 막혀 있으면 그 앞까지만 간다
+	const FVector Start   = Owner->GetActorLocation();
+	const FVector Forward = Owner->GetActorForwardVector();
+	FVector DropPoint     = Start + Forward * DropForwardDistance;
+
+	FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(InventoryDropItem), false, Owner);
+	FHitResult WallHit;
+	if (World->LineTraceSingleByChannel(WallHit, Start, DropPoint, ECC_Visibility, TraceParams))
+	{
+		DropPoint = WallHit.ImpactPoint - Forward * 20.f;
+	}
+
+	// 그 자리의 바닥을 찾는다. 못 찾으면(낭떠러지 등) 예전처럼 캐릭터 높이에 둔다
+	FHitResult GroundHit;
+	const bool bHasGround = World->LineTraceSingleByChannel(
+		GroundHit, DropPoint + FVector(0.f, 0.f, DropGroundTraceUp), DropPoint - FVector(0.f, 0.f, DropGroundTraceDown),
+		ECC_Visibility, TraceParams);
+
+	const FVector SpawnLoc = bHasGround ? GroundHit.ImpactPoint : DropPoint;
 	const FTransform SpawnTransform(FRotator::ZeroRotator, SpawnLoc);
 
 	AGItemPickup* Pickup = World->SpawnActorDeferred<AGItemPickup>(
@@ -211,6 +229,15 @@ bool UGInventoryComponent::DropItem(FInventoryItemHandle Handle)
 	// 개체별 데이터를 함께 실어야 드롭했다 다시 주웠을 때 내용이 유지된다
 	Pickup->InitializePickup(Definition, 1, (*InstancePtr)->GetInstanceDataStruct());
 	Pickup->FinishSpawning(SpawnTransform);
+
+	// 메시의 원점이 바닥면이 아닐 수 있으므로, 메시 밑면이 바닥에 닿도록 높이를 맞춘다
+	if (bHasGround)
+	{
+		FVector BoundsOrigin, BoundsExtent;
+		Pickup->GetActorBounds(false, BoundsOrigin, BoundsExtent);
+		const float OriginToBottom = Pickup->GetActorLocation().Z - (BoundsOrigin.Z - BoundsExtent.Z);
+		Pickup->SetActorLocation(GroundHit.ImpactPoint + FVector(0.f, 0.f, OriginToBottom));
+	}
 
 	// 바닥에 버리면 인벤토리, 장비, 퀵슬롯 모두에서 제거됨
 	RemoveItem(Handle);

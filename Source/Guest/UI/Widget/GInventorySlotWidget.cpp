@@ -1,37 +1,22 @@
 // Copyright (c) 2026 Anything Left Behind?. 사전에 약속된 저작권 문구. All rights reserved.
 
 #include "GInventorySlotWidget.h"
-#include "GItemDragDropOperation.h"
-#include "Guest/Utils/GLog.h"
-#include "Guest/Sound/GuestSoundSubsystem.h"
-#include "Guest/Sound/GuestSoundTags.h"
+#include "Components/Image.h"
 
-void UGInventorySlotWidget::SetSlotPosition(int32 InX, int32 InY)
+void UGInventorySlotWidget::NativeConstruct()
 {
-	SlotX = InX;
-	SlotY = InY;
+	Super::NativeConstruct();
+
+	// 칸은 배경일 뿐이고 아이템 그림은 그 위 캔버스에 따로 놓인다.
+	// 그림이 지정되지 않은 Image는 단색 사각형으로 그려지므로, 차지된 칸을 채우는 데 쓴다
+	SetOccupied(bIsOccupied);
 }
 
-bool UGInventorySlotWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
+void UGInventorySlotWidget::SetOccupied(bool bOccupied)
 {
-	Super::NativeOnDrop(InGeometry, InDragDropEvent, InOperation);
+	bIsOccupied = bOccupied;
+	if (!Img_Icon) return;
 
-	if (UGItemDragDropOperation* DragOp = Cast<UGItemDragDropOperation>(InOperation))
-	{
-		if (DragOp->DraggedHandle.IsValid())
-		{
-			const int32 TargetX = SlotX - DragOp->DragOffset.X;
-			const int32 TargetY = SlotY - DragOp->DragOffset.Y;
-
-			OnSlotItemDropped.Broadcast(DragOp->DraggedHandle, TargetX, TargetY);
-
-			// 사운드: 슬롯에 아이템을 내려놓았을 때 (장착/드롭 사운드)
-			UGuestSoundSubsystem::PlayUIClick(this, AudioDataAsset);
-
-			G_LOG(TEXT("아이템 드롭: 타겟 좌표 (%d, %d)"), TargetX, TargetY);
-			return true;
-		}
-	}
-
-	return false;
+	Img_Icon->SetColorAndOpacity(OccupiedTint);
+	Img_Icon->SetVisibility(bOccupied ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 }
