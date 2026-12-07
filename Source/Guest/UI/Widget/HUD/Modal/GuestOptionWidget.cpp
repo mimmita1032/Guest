@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "Guest/UI/Widget/HUD/Modal/GuestOptionWidget.h"
+#include "Guest/Utils/GLog.h"
 #include "Guest/UI/Base/GuestCommonButton.h"
 #include "Guest/UI/Base/GuestTabList.h" // 헤더 추가
 #include "CommonAnimatedSwitcher.h"
@@ -57,5 +58,5 @@ void UGuestOptionWidget::OnQuitClicked()
 
 void UGuestOptionWidget::OnTabSelected(FName TabId)
 {
-	UE_LOG(LogTemp, Log, TEXT("[GuestOptionWidget] %s 탭으로 전환됨"), *TabId.ToString());
+	UE_LOG(LogGSystem, Log, TEXT("[GuestOptionWidget] %s 탭으로 전환됨"), *TabId.ToString());
 }

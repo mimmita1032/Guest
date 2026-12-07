@@ -2,6 +2,7 @@
 
 
 #include "GuestAbilitySystemComponent.h"
+#include "Guest/Utils/GLog.h"
 
 
 void UGuestAbilitySystemComponent::OnAbilityPressed(const FGameplayTag& InputTag)
@@ -20,5 +21,5 @@ void UGuestAbilitySystemComponent::OnAbilityReleased(const FGameplayTag& InputTa
 {
 	// 키 홀드 ability cancel 처리
 	
-	UE_LOG(LogTemp, Warning, TEXT("어빌리티 인풋키 업"));
+	UE_LOG(LogGSystem, Warning, TEXT("어빌리티 인풋키 업"));
 }

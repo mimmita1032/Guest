@@ -44,10 +44,7 @@ bool UGQuickSlotWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDro
 	if (InvComp->AssignQuickSlot(DragOp->DraggedHandle, QuickSlotIndex))
 	{
 		// 할당 사운드 재생
-		if (UGuestSoundSubsystem* SoundSys = GetOwningPlayer()->GetGameInstance()->GetSubsystem<UGuestSoundSubsystem>())
-		{
-			SoundSys->PlayGlobalSound(GuestSoundTags::TAG_Sound_Event_UI_ButtonClick, AudioDataAsset);
-		}
+		UGuestSoundSubsystem::PlayUIClick(this, AudioDataAsset);
 		return true;
 	}
 

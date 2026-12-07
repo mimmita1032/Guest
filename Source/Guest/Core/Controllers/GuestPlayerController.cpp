@@ -88,10 +88,10 @@ void AGuestPlayerController::BeginPlay()
 			Subsystem->AddMappingContext(DefaultMappingContext, 0);
 		}
 	}
-	if (UGuestUISubsystem* UISys = GetGameInstance()->GetSubsystem<UGuestUISubsystem>())
+	if (UGuestUISubsystem* UISys = UGuestUISubsystem::Get(this))
 	{
 		UISys->PushWidget(GuestGameplayTags::TAG_WidgetStack_GameHUD, GuestGameplayTags::TAG_Widget_GameHUD);
-		UE_LOG(LogTemp, Log, TEXT("UI 시스템: 메인 화면 로드 요청 완료"));
+		UE_LOG(LogGSystem, Log, TEXT("UI 시스템: 메인 화면 로드 요청 완료"));
 	}
 	
 	FInputModeGameOnly InputMode;
@@ -133,7 +133,7 @@ void AGuestPlayerController::CreatePrimaryLayout()
 	TSoftClassPtr<UUserWidget> LayoutClassPtr = UISettings->PrimaryLayoutClass;
 	if (LayoutClassPtr.IsNull())
 	{
-		UE_LOG(LogTemp, Error, TEXT("[GuestUI] GuestUISettings에 PrimaryLayoutClass가 설정되지 않았습니다!"));
+		UE_LOG(LogGSystem, Error, TEXT("[GuestUI] GuestUISettings에 PrimaryLayoutClass가 설정되지 않았습니다!"));
 		return;
 	}
 
@@ -149,7 +149,7 @@ void AGuestPlayerController::CreatePrimaryLayout()
 		
 		// 참고: PrimaryLayout->NativeOnInitialized() 내부에서 
 		// 각 Stack들을 Subsystem에 RegisterStack하게 됩니다.
-		UE_LOG(LogTemp, Log, TEXT("[GuestUI] Primary Layout 생성 및 뷰포트 추가 완료."));
+		UE_LOG(LogGSystem, Log, TEXT("[GuestUI] Primary Layout 생성 및 뷰포트 추가 완료."));
 	}
 }
 
@@ -214,7 +214,7 @@ void AGuestPlayerController::ToggleDebugUI()
 // 헬퍼: GQuestSubsystem 조회 (실패 시 로그 출력 후 nullptr 반환)
 static UGQuestSubsystem* GetQuestSys(APlayerController* PC)
 {
-	UGQuestSubsystem* QuestSys = PC->GetGameInstance()->GetSubsystem<UGQuestSubsystem>();
+	UGQuestSubsystem* QuestSys = UGQuestSubsystem::Get(PC);
 	if (!QuestSys)
 	{
 		UE_LOG(LogGSystem, Error, TEXT("[디버그] GQuestSubsystem을 찾을 수 없습니다."));
@@ -417,7 +417,8 @@ void AGuestPlayerController::DebugSetBattery(float NewBattery)
 // 헬퍼: GSkillMasterySubsystem 조회 (실패 시 로그 출력 후 nullptr 반환)
 static UGSkillMasterySubsystem* GetSkillSys(APlayerController* PC)
 {
-	UGSkillMasterySubsystem* SkillSys = PC->GetGameInstance()->GetSubsystem<UGSkillMasterySubsystem>();
+	UGameInstance* GameInstance = PC ? PC->GetGameInstance() : nullptr;
+	UGSkillMasterySubsystem* SkillSys = GameInstance ? GameInstance->GetSubsystem<UGSkillMasterySubsystem>() : nullptr;
 	if (!SkillSys)
 	{
 		UE_LOG(LogGSystem, Error, TEXT("[디버그] GSkillMasterySubsystem을 찾을 수 없습니다."));

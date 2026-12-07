@@ -65,11 +65,11 @@ void AGDoorBase::Interact_Implementation(AActor* Interactor)
 		// 실제 구현 시에는 Interactor의 컴포넌트나 인터페이스에서 Tag를 확인하는 로직이 들어가야댐
 		if (RequiredKeyTag.IsValid())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("문 조작 실패: 열쇠(태그: %s)가 필요합니다."), *RequiredKeyTag.ToString());
+			UE_LOG(LogGSystem, Warning, TEXT("문 조작 실패: 열쇠(태그: %s)가 필요합니다."), *RequiredKeyTag.ToString());
 			return;
 		}
 
-		UE_LOG(LogTemp, Warning, TEXT("문 조작 실패: 현재는 영업 시간이 아닙니다."));
+		UE_LOG(LogGSystem, Warning, TEXT("문 조작 실패: 현재는 영업 시간이 아닙니다."));
 		return;
 	}
 
@@ -105,13 +105,13 @@ void AGDoorBase::OnTimeChanged(float CurrentHour)
 
 void AGDoorBase::OpenDoor()
 {
-	UE_LOG(LogTemp, Log, TEXT("문 개방 시작"));
+	UE_LOG(LogGSystem, Log, TEXT("문 개방 시작"));
 	if (DoorCurve) DoorTimeline->Play();
 }
 
 void AGDoorBase::CloseDoor()
 {
-	UE_LOG(LogTemp, Log, TEXT("문 폐쇄 시작"));
+	UE_LOG(LogGSystem, Log, TEXT("문 폐쇄 시작"));
 	if (DoorCurve) DoorTimeline->Reverse(); // 타임라인 역재생
 }
 

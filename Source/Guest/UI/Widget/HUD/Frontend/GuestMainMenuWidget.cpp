@@ -69,7 +69,7 @@ void UGuestMainMenuWidget::OnContinueClicked()
 void UGuestMainMenuWidget::OnNewGameClicked()
 {
     // TODO: 새 게임 시작 로직 (세이브 초기화 후 인게임 레벨 로드).
-    UE_LOG(LogTemp, Log, TEXT("[MainMenu] 새로운 게임 클릭."));
+    UE_LOG(LogGSystem, Log, TEXT("[MainMenu] 새로운 게임 클릭."));
 }
 
 void UGuestMainMenuWidget::OnSettingsClicked()

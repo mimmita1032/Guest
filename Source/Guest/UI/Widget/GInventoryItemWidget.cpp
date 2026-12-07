@@ -62,10 +62,7 @@ void UGInventoryItemWidget::NativeOnDragDetected(const FGeometry& InGeometry, co
 	if (!ItemHandle.IsValid() || bInteractionLocked) return;
 
 	// 사운드: 아이템을 클릭해서 집어들 때 (드래그 시작)
-	if (UGuestSoundSubsystem* SoundSys = GetOwningPlayer()->GetGameInstance()->GetSubsystem<UGuestSoundSubsystem>())
-	{
-		SoundSys->PlayGlobalSound(GuestSoundTags::TAG_Sound_Event_UI_ButtonClick, AudioDataAsset);
-	}
+	UGuestSoundSubsystem::PlayUIClick(this, AudioDataAsset);
 
 	UGInventoryItemWidget* DragVisual = CreateWidget<UGInventoryItemWidget>(GetOwningPlayer(), GetClass());
 	if (!DragVisual) return;

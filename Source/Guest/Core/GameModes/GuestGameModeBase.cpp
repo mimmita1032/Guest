@@ -44,7 +44,8 @@ void AGuestGameModeBase::Tick(float DeltaTime)
 AActor* AGuestGameModeBase::ChoosePlayerStart_Implementation(AController* Player)
 {
 	// 1. 서브시슽ㅔㅁ에서 목적지 태그 가져오기
-	if (UGLevelTransferSubsystem* TransferSubsystem = GetGameInstance()->GetSubsystem<UGLevelTransferSubsystem>())
+	UGameInstance* GameInstance = GetGameInstance();
+	if (UGLevelTransferSubsystem* TransferSubsystem = GameInstance ? GameInstance->GetSubsystem<UGLevelTransferSubsystem>() : nullptr)
 	{
 		FName TargetTag = TransferSubsystem->GetTargetSpawnTag();
 

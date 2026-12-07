@@ -129,7 +129,7 @@ void AGuestCharacter::BeginPlay()
       ZoomSpeed = CharacterData->ZoomSpeed;
       SmoothedZoomLength = TargetZoomLength;
 
-      UE_LOG(LogTemp, Log, TEXT("캐릭터 데이터 에셋 로드 성공. 점프력: %f"), CharacterData->JumpZVelocity);
+      UE_LOG(LogGSystem, Log, TEXT("캐릭터 데이터 에셋 로드 성공. 점프력: %f"), CharacterData->JumpZVelocity);
    }
 
     SpringArmComp->TargetArmLength = TargetZoomLength;
@@ -351,7 +351,7 @@ void AGuestCharacter::LookAction(const FInputActionValue& Value)
 void AGuestCharacter::JumpAction(const FInputActionValue& Value)
 {
     Jump();
-    UE_LOG(LogTemp, Log, TEXT("점프 실행"));
+    UE_LOG(LogGSystem, Log, TEXT("점프 실행"));
 }
 
 
@@ -360,7 +360,7 @@ void AGuestCharacter::DigicamShutterAction(const FInputActionValue& Value)
 {
     if (DigicamComponent)
     {
-       UE_LOG(LogTemp, Log, TEXT("디카 셔터 눌림 — 촬영"));
+       UE_LOG(LogGSystem, Log, TEXT("디카 셔터 눌림 — 촬영"));
        DigicamComponent->HandleShutter();
     }
 }
@@ -369,7 +369,7 @@ void AGuestCharacter::DigicamTravelAction(const FInputActionValue& Value)
 {
     if (DigicamComponent)
     {
-       UE_LOG(LogTemp, Log, TEXT("디카 이동 키 눌림"));
+       UE_LOG(LogGSystem, Log, TEXT("디카 이동 키 눌림"));
        DigicamComponent->HandleTravel();
     }
 }
@@ -437,7 +437,7 @@ void AGuestCharacter::StartSprinting()
     if (GetCharacterMovement() && CharacterData)
     {
        GetCharacterMovement()->MaxWalkSpeed = CharacterData->SprintSpeed;
-       UE_LOG(LogTemp, Warning, TEXT("달리기 시작: 현재 속도 %f"), CharacterData->SprintSpeed);
+       UE_LOG(LogGSystem, Warning, TEXT("달리기 시작: 현재 속도 %f"), CharacterData->SprintSpeed);
     }
 }
 
@@ -446,7 +446,7 @@ void AGuestCharacter::StopSprinting()
     if (GetCharacterMovement() && CharacterData)
     {
        GetCharacterMovement()->MaxWalkSpeed = CharacterData->WalkSpeed;
-       UE_LOG(LogTemp, Warning, TEXT("달리기 중지: 현재 속도 %f"), CharacterData->WalkSpeed);
+       UE_LOG(LogGSystem, Warning, TEXT("달리기 중지: 현재 속도 %f"), CharacterData->WalkSpeed);
     }
 }
 
@@ -457,13 +457,13 @@ void AGuestCharacter::StopSprinting()
 void AGuestCharacter::StartCrouch(const FInputActionValue& Value)
 {
     Crouch();
-    UE_LOG(LogTemp, Log, TEXT("캐릭터 조작: 앉기 상태 진입"));
+    UE_LOG(LogGSystem, Log, TEXT("캐릭터 조작: 앉기 상태 진입"));
 }
 
 void AGuestCharacter::EndCrouch(const FInputActionValue& Value)
 {
     UnCrouch();
-    UE_LOG(LogTemp, Log, TEXT("캐릭터 조작: 앉기 상태 해제"));
+    UE_LOG(LogGSystem, Log, TEXT("캐릭터 조작: 앉기 상태 해제"));
 }
 #pragma endregion
 #pragma region Inventory

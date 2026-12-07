@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "Guest/UI/Subsystems/GuestUISubsystem.h"
+#include "Guest/Utils/GLog.h"
 #include "Guest/GameplayTags/GuestGameplayTags.h"
 #include "Guest/UI/Settings/GuestUISettings.h"
 #include "Guest/Data/DataAssets/GDialogueDataAsset.h"
@@ -64,7 +65,7 @@ void UGuestUISubsystem::RegisterStack(FGameplayTag StackTag, UCommonActivatableW
     if (StackTag.IsValid() && Stack)
     {
         StackMap.Add(StackTag, Stack);
-        UE_LOG(LogTemp, Log, TEXT("[GuestUI] Stack 등록: %s"), *StackTag.ToString());
+        UE_LOG(LogGSystem, Log, TEXT("[GuestUI] Stack 등록: %s"), *StackTag.ToString());
     }
 }
 
@@ -78,7 +79,7 @@ void UGuestUISubsystem::NotifyWidgetDeactivated(FGameplayTag StackTag)
         FallbackStackTag = ActiveStackHistory.Top();
     }
 
-    UE_LOG(LogTemp, Log, TEXT("[GuestUI] Widget 종료: %s → 입력 복구: %s"),
+    UE_LOG(LogGSystem, Log, TEXT("[GuestUI] Widget 종료: %s → 입력 복구: %s"),
         *StackTag.ToString(),
         FallbackStackTag.IsValid() ? *FallbackStackTag.ToString() : TEXT("GameOnly"));
 
@@ -147,7 +148,7 @@ UGuestUISubsystem* UGuestUISubsystem::Get(const UObject* WorldContextObject)
 void UGuestUISubsystem::RegisterInputConfig(const FGameplayTag& StackTag, const FGuestUIInputConfig& Config)
 {
     InputConfigMap.Add(StackTag, Config);
-    UE_LOG(LogTemp, Log, TEXT("[GuestUI] InputConfig 등록: %s | Mode: %d"),
+    UE_LOG(LogGSystem, Log, TEXT("[GuestUI] InputConfig 등록: %s | Mode: %d"),
         *StackTag.ToString(), static_cast<int32>(Config.InputMode));
 }
 
@@ -159,7 +160,7 @@ void UGuestUISubsystem::PushWidget(FGameplayTag StackTag, FGameplayTag WidgetTag
 {
     if (!StackMap.Contains(StackTag))
     {
-        UE_LOG(LogTemp, Warning, TEXT("[GuestUI] Stack '%s' 미등록."), *StackTag.ToString());
+        UE_LOG(LogGSystem, Warning, TEXT("[GuestUI] Stack '%s' 미등록."), *StackTag.ToString());
         return;
     }
     UCommonActivatableWidgetContainerBase* TargetStack = StackMap[StackTag];
@@ -182,7 +183,7 @@ void UGuestUISubsystem::PushWidget(FGameplayTag StackTag, FGameplayTag WidgetTag
             if (NewWidget)
             {
                 OnWidgetPushed.Broadcast(NewWidget);
-                UE_LOG(LogTemp, Log, TEXT("[GuestUI] Widget Push: %s"), *NewWidget->GetName());
+                UE_LOG(LogGSystem, Log, TEXT("[GuestUI] Widget Push: %s"), *NewWidget->GetName());
 
                 // [히스토리 갱신]
                 ActiveStackHistory.RemoveSingle(StackTag);
@@ -246,7 +247,7 @@ void UGuestUISubsystem::PopWidget(FGameplayTag StackTag)
         FallbackStackTag = ActiveStackHistory.Top();
     }
 
-    UE_LOG(LogTemp, Log, TEXT("[GuestUI] Widget Pop: %s → Fallback: %s"),
+    UE_LOG(LogGSystem, Log, TEXT("[GuestUI] Widget Pop: %s → Fallback: %s"),
         *StackTag.ToString(),
         FallbackStackTag.IsValid() ? *FallbackStackTag.ToString() : TEXT("None (Default GameOnly)"));
 
@@ -279,7 +280,7 @@ FGuestUIInputConfig UGuestUISubsystem::ResolveInputConfig(const FGameplayTag& St
         return *Found;
     }
     // [추가된 안전망] 어느 태그에서 롤백이 실패했는지 명확히 로그로 출력합니다.
-    UE_LOG(LogTemp, Warning, TEXT("[GuestUI] 경고: '%s' 스택의 InputConfig를 찾을 수 없습니다. 기본값(GameOnly)으로 폴백되어 마우스가 사라질 수 있습니다."), 
+    UE_LOG(LogGSystem, Warning, TEXT("[GuestUI] 경고: '%s' 스택의 InputConfig를 찾을 수 없습니다. 기본값(GameOnly)으로 폴백되어 마우스가 사라질 수 있습니다."), 
         StackTag.IsValid() ? *StackTag.ToString() : TEXT("유효하지 않은 태그 (히스토리가 비어있음)"));
     
     return FGuestUIInputConfig{};

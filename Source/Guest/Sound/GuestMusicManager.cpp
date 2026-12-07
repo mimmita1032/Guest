@@ -1,4 +1,5 @@
 #include "GuestMusicManager.h"
+#include "Guest/Utils/GLog.h"
 #include "GuestAudioDataAsset.h"
 #include "AkGameplayStatics.h"
 #include "AkAudioEvent.h"
@@ -13,7 +14,7 @@ void AGuestMusicManager::TransitionMusic(FGameplayTag Tag, const UGuestAudioData
 {
     if (!DataAsset)
     {
-        UE_LOG(LogTemp, Warning, TEXT("[MusicManager] DataAsset is NULL"));
+        UE_LOG(LogGSystem, Warning, TEXT("[MusicManager] DataAsset is NULL"));
         return;
     }
 
