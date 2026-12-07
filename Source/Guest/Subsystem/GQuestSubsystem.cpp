@@ -301,6 +301,44 @@ bool UGQuestSubsystem::IsQuestCompleted(FName QuestID) const
 	return CompletedQuests.Contains(QuestID);
 }
 
+bool UGQuestSubsystem::IsConditionMet(FName ConditionID) const
+{
+	if (ConditionID.IsNone()) return true;
+
+	TArray<FString> Parts;
+	ConditionID.ToString().ParseIntoArray(Parts, TEXT("&"), true);
+
+	for (const FString& Part : Parts)
+	{
+		FString Condition = Part.TrimStartAndEnd();
+
+		// 앞의 "!" 는 부정. 조건을 하나 더 만들지 않고 뒤집어 쓴다.
+		const bool bNegate = Condition.StartsWith(TEXT("!"));
+		if (bNegate)
+		{
+			Condition = Condition.RightChop(1).TrimStartAndEnd();
+		}
+		if (Condition.IsEmpty()) continue;
+
+		bool bResult = false;
+		FString QuestPart, StepPart;
+		if (Condition.Split(TEXT("."), &QuestPart, &StepPart))
+		{
+			// "Completed" 는 단계 이름이 아니라 예약어다. 완료 여부를 묻는다.
+			bResult = StepPart.Equals(TEXT("Completed"), ESearchCase::IgnoreCase)
+				? IsQuestCompleted(FName(*QuestPart))
+				: GetCurrentStepID(FName(*QuestPart)) == FName(*StepPart);
+		}
+		else
+		{
+			bResult = IsQuestActive(FName(*Condition));
+		}
+
+		if (bResult == bNegate) return false;
+	}
+	return true;
+}
+
 TArray<FName> UGQuestSubsystem::GetActiveQuestIDs() const
 {
 	TArray<FName> Result;

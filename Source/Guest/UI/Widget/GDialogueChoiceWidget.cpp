@@ -14,16 +14,26 @@ void UGDialogueChoiceWidget::NativeOnInitialized()
 		Btn_Choice->OnClicked().AddUObject(this, &UGDialogueChoiceWidget::OnClicked);
 	}
 
-	// 선택지 문장은 한 줄에 안 들어가는 경우가 흔하다 — 잘리는 대신 접히게 한다.
-	UGuestBlueprintLibrary::ApplyAutoWrap(Text_ChoiceContent, ChoiceWrapTextAt);
+	if (Text_ChoiceContent && ChoiceWrapTextAt > 0.f)
+	{
+		// 선택지 목록은 내용 폭에 맞춰 줄어드는 상자 안에 있다. 부모 폭을 따라 접는 자동 줄바꿈은
+		// 그 안에서 기준 폭을 잃고 짧은 문장까지 접어 버리므로, 정해 둔 폭에서만 접는다.
+		Text_ChoiceContent->SetAutoWrapText(false);
+		Text_ChoiceContent->SetWrapTextAt(ChoiceWrapTextAt);
+	}
+	else
+	{
+		// 폭을 정해 주지 않았으면 부모 슬롯이 준 폭에서 접는다 — 잘리는 것보다 낫다.
+		UGuestBlueprintLibrary::ApplyAutoWrap(Text_ChoiceContent, ChoiceWrapTextAt);
+	}
 }
 
-void UGDialogueChoiceWidget::SetupChoice(const FDialogueChoice& Choice)
+void UGDialogueChoiceWidget::SetupChoice(const FText& Label, FName NextNodeID)
 {
-	CachedNextNodeID = Choice.NextNodeID;
+	CachedNextNodeID = NextNodeID;
 	if (Text_ChoiceContent)
 	{
-		Text_ChoiceContent->SetText(Choice.ChoiceText);
+		Text_ChoiceContent->SetText(Label);
 	}
 }
 

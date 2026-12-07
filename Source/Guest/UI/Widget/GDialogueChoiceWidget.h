@@ -29,7 +29,7 @@ class GUEST_API UGDialogueChoiceWidget : public UUserWidget
 public:
 	FOnChoiceSelected OnChoiceSelected;
 
-	void SetupChoice(const FDialogueChoice& Choice);
+	void SetupChoice(const FText& Label, FName NextNodeID);
 
 protected:
 	virtual void NativeOnInitialized() override;
@@ -41,7 +41,10 @@ private:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UCommonTextBlock> Text_ChoiceContent;
 
-	/** 선택지 라벨 줄바꿈 기준 폭(px). 0이면 부모 슬롯이 준 폭에서 접는다. */
+	/**
+	 * 선택지 라벨 줄바꿈 기준 폭(px). 0이면 부모 슬롯이 준 폭에서 접는다.
+	 * 내용 폭에 맞춰 줄어드는 상자에 넣을 때는 반드시 값을 준다 (WBP_DialogueChoice 기본값 참고).
+	 */
 	UPROPERTY(EditAnywhere, Category = "Dialogue|Layout", meta = (ClampMin = "0.0"))
 	float ChoiceWrapTextAt = 0.f;
 

@@ -22,13 +22,23 @@ class GUEST_API UGDialogueDataAsset : public UDataAsset
 	GENERATED_BODY()
 
 public:
-	/** 대화 시작 노드 ID (DataTable Row Name). */
+	/**
+	 * 조건부 진입점. 위에서부터 훑어 조건이 맞는 첫 항목에서 대화를 시작한다.
+	 * 맞는 것이 없으면 StartNodeID로 간다.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Dialogue")
+	TArray<FDialogueEntryPoint> EntryPoints;
+
+	/** 맞는 진입점이 없을 때의 시작 노드 ID (DataTable Row Name). 보통 첫 만남. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Dialogue")
 	FName StartNodeID;
 
 	/** FDialogueNode 타입 DataTable. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Dialogue")
 	TObjectPtr<UDataTable> DialogueTable;
+
+	/** 지금 퀘스트 상태에서 대화를 시작할 노드 ID. */
+	FName ResolveStartNodeID(const UObject* WorldContextObject) const;
 
 	/** NodeID에 해당하는 노드를 반환한다. 없으면 nullptr. */
 	const FDialogueNode* FindNode(FName NodeID) const;
