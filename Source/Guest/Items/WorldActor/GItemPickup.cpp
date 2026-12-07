@@ -70,6 +70,12 @@ void AGItemPickup::UpdatePickupVisuals() const
 {
 	if (!ItemDefinition || !MeshComp) return;
 
+	if (!WorldMeshOverride.IsNull())
+	{
+		MeshComp->SetStaticMesh(WorldMeshOverride.LoadSynchronous());
+		return;
+	}
+
 	if (const UGItemFragmentVisuals* Visuals = ItemDefinition->FindFragmentByClass<UGItemFragmentVisuals>())
 	{
 		if (!Visuals->ItemMesh.IsNull())

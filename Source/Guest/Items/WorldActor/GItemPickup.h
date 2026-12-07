@@ -21,6 +21,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
 	TObjectPtr<const UGItemDefinition> ItemDefinition;
 
+	// 맵에 놓인 모습이 아이템 정의의 메시와 달라야 할 때만 지정한다.
+	// 들판에 핀 꽃은 주우면 화분에 담긴 꽃이 되므로, 줍기 전에는 화분 없는 모습이어야 한다
+	UPROPERTY(EditAnywhere, Category = "Item")
+	TSoftObjectPtr<UStaticMesh> WorldMeshOverride;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item")
 	int32 Quantity = 1;
 
