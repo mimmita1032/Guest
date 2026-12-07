@@ -60,6 +60,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Guest|UI")
 	bool ToggleWidget(FGameplayTag StackTag, FGameplayTag WidgetTag, FGameplayTag ReplaceWidgetTag = FGameplayTag());
 
+	/** 맨 위가 아니더라도 스택 안에 WidgetTag 위젯이 들어 있는지 (다른 화면에 가려진 경우 포함) */
+	UFUNCTION(BlueprintPure, Category = "Guest|UI")
+	bool IsWidgetInStack(FGameplayTag StackTag, FGameplayTag WidgetTag) const;
+
+	/** 스택에 쌓인 위젯을 전부 내리고 입력을 이전 스택(없으면 게임) 기준으로 되돌린다 */
+	UFUNCTION(BlueprintCallable, Category = "Guest|UI")
+	void ClearStack(FGameplayTag StackTag);
+
 	/** 월드에 속한 아무 객체에서나 UI 서브시스템을 얻는다. 게임 인스턴스가 없으면 nullptr */
 	static UGuestUISubsystem* Get(const UObject* WorldContextObject);
 

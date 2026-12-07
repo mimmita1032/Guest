@@ -134,6 +134,37 @@ bool UGuestUISubsystem::ToggleWidget(FGameplayTag StackTag, FGameplayTag WidgetT
     return true;
 }
 
+bool UGuestUISubsystem::IsWidgetInStack(FGameplayTag StackTag, FGameplayTag WidgetTag) const
+{
+    UCommonActivatableWidgetContainerBase* const* Stack = StackMap.Find(StackTag);
+    if (!Stack || !*Stack) return false;
+
+    const UClass* WidgetClass = GetDefault<UGuestUISettings>()->FindWidgetClassByTag(WidgetTag).Get();
+    if (!WidgetClass) return false;
+
+    for (const UCommonActivatableWidget* Widget : (*Stack)->GetWidgetList())
+    {
+        if (Widget && Widget->IsA(WidgetClass))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void UGuestUISubsystem::ClearStack(FGameplayTag StackTag)
+{
+    if (UCommonActivatableWidgetContainerBase* const* Stack = StackMap.Find(StackTag))
+    {
+        if (*Stack)
+        {
+            (*Stack)->ClearWidgets();
+        }
+    }
+
+    NotifyWidgetDeactivated(StackTag);
+}
+
 UGuestUISubsystem* UGuestUISubsystem::Get(const UObject* WorldContextObject)
 {
     const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;

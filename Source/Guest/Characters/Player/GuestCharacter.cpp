@@ -369,15 +369,19 @@ void AGuestCharacter::DigicamToggleAction(const FInputActionValue& Value)
     UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this);
     if (!UISubsystem || !DigicamComponent) return;
 
-    // 인벤토리가 떠 있으면 그 위에 쌓지 않고 자리를 바꾼다. 둘이 쌓이면 닫을 때 서로 번갈아 드러나 게임으로 돌아가지 못한다
-    if (UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam, GuestGameplayTags::TAG_Widget_Inventory))
+    // 디지캠의 아이템 탭은 인벤토리를 디지캠 위에 쌓는다. 그 상태에서 맨 위 화면만 보고 열림 여부를 판단하면
+    // 디지캠이 닫혀 있다고 착각해 하나를 더 올리게 되고, 두 화면이 번갈아 드러날 뿐 게임으로 돌아가지 못한다.
+    // 디지캠이 스택 어디에든 있으면 "열려 있음"으로 보고 메뉴를 통째로 닫는다.
+    if (UISubsystem->IsWidgetInStack(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam))
     {
-        DigicamComponent->ActivateDigicam();
-    }
-    else
-    {
+        UISubsystem->ClearStack(GuestGameplayTags::TAG_WidgetStack_GameMenu);
         DigicamComponent->DeactivateDigicam();
+        return;
     }
+
+    // 인벤토리만 따로 떠 있었다면 그 자리를 디지캠으로 바꾼다
+    UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam, GuestGameplayTags::TAG_Widget_Inventory);
+    DigicamComponent->ActivateDigicam();
 }
 #pragma endregion
 
@@ -462,15 +466,8 @@ void AGuestCharacter::ToggleInventoryAction(const FInputActionValue& Value)
 {
    if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
    {
-      // 디지캠 메뉴가 떠 있으면 그 위에 쌓지 않고 자리를 바꾼다 (DigicamToggleAction과 같은 이유)
-      const bool bDigicamWasOpen = UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam);
-      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Inventory, GuestGameplayTags::TAG_Widget_Digicam);
-
-      // 디지캠 화면을 내렸으면 디지캠 자체도 꺼야 상태가 어긋나지 않는다
-      if (bDigicamWasOpen && DigicamComponent)
-      {
-         DigicamComponent->DeactivateDigicam();
-      }
+      // 디지캠 위에서 열면 아이템 탭과 똑같이 그 위에 쌓이고, 닫으면 디지캠으로 돌아간다
+      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Inventory);
    }
 }
 
