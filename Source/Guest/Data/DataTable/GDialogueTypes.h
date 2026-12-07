@@ -26,10 +26,29 @@ struct FDialogueChoice
 };
 
 /**
+ * 대화 진입점 하나. 말을 걸 때마다 위에서부터 훑어 조건이 맞는 첫 항목의 노드에서 시작한다.
+ * 같은 NPC라도 퀘스트 진행에 따라 첫마디가 달라야 하기 때문이다.
+ */
+USTRUCT(BlueprintType)
+struct FDialogueEntryPoint
+{
+	GENERATED_BODY()
+
+	/** 이 진입점을 쓸 조건. 문법은 UGQuestSubsystem::IsConditionMet 참고. 비어있으면 항상 참. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
+	FName ConditionID;
+
+	/** 조건이 맞을 때 시작할 노드 ID. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
+	FName NodeID;
+};
+
+/**
  * 대화 노드 하나. DataTable Row Name = NodeID.
  *
- * Choices가 비어있으면: Next 버튼 표시, NextNodeID로 자동 진행.
- * Choices가 있으면: 선택지 버튼 표시, NextNodeID 무시.
+ * 플레이어가 고를 수 있는 것은 언제나 선택지 목록 한 곳에 나온다.
+ * Choices가 있으면: 조건이 맞는 선택지들. NextNodeID 무시.
+ * Choices가 비어있으면: PlayerResponseText 한 줄이 선택지 자리에 나오고, 누르면 NextNodeID로 간다.
  * NextNodeID == NAME_None: 대화 종료.
  */
 USTRUCT(BlueprintType)
@@ -51,8 +70,8 @@ struct FDialogueNode : public FTableRowBase
 	TArray<FDialogueChoice> Choices;
 
 	/**
-	 * Choices가 없을 때 Btn_Next에 표시할 플레이어 응답 텍스트.
-	 * 비어있으면 버튼 텍스트를 변경하지 않는다.
+	 * Choices가 없을 때 선택지 자리에 나오는 플레이어 응답 한 줄.
+	 * 비어있으면 "계속"(다음 노드가 있을 때) 또는 "대화 종료"가 나온다.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dialogue")
 	FText PlayerResponseText;

@@ -78,6 +78,20 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Quest")
 	FName GetCurrentStepID(FName QuestID) const;
 
+	/**
+	 * 퀘스트 상태를 묻는 조건식을 판정한다. 대화 진입점·선택지가 같은 문법을 쓴다.
+	 *  - 비어 있으면 참
+	 *  - "Q_Smith_001"           — 그 퀘스트가 진행 중일 때
+	 *  - "Q_Smith_001.Step02"    — 진행 중이고 현재 단계가 Step02일 때
+	 *  - "Q_Smith_001.Completed" — 그 퀘스트를 완료했을 때
+	 *  - "!" 를 앞에 붙이면 부정. "&" 로 여러 조건을 이으면 모두 만족해야 한다.
+	 *
+	 * 예) "Q_Smith_001.Completed&!Q_Smith_002&!Q_Smith_002.Completed"
+	 *     — 1번을 끝냈고 2번은 아직 시작하지 않았을 때.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Quest")
+	bool IsConditionMet(FName ConditionID) const;
+
 	// 현재 진행 중인 퀘스트 목록 반환
 	UFUNCTION(BlueprintCallable, Category = "Quest")
 	TArray<FName> GetActiveQuestIDs() const;

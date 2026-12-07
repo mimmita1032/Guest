@@ -8,7 +8,6 @@
 #include "GuestDialogueWidgetBase.generated.h"
 
 class UCommonTextBlock;
-class UCommonButtonBase;
 class UVerticalBox;
 class UGDialogueDataAsset;
 class UGDialogueChoiceWidget;
@@ -17,14 +16,14 @@ class UGDialogueChoiceWidget;
  * 대화 위젯 공통 베이스.
  * GBarDialogueWidget (바 모드)과 GuestNPCDialogueWidget (스카이림 스타일) 공통 로직.
  *
- * DataTable(FDialogueNode)을 읽어 노드 순서대로 진행하며,
- * 선택지 없으면 Btn_Next, 있으면 Box_Choices에 UGDialogueChoiceWidget을 동적 생성.
+ * DataTable(FDialogueNode)을 읽어 노드 순서대로 진행한다.
+ * 플레이어가 누를 수 있는 것은 전부 Box_Choices 한 곳에 UGDialogueChoiceWidget으로 나온다 —
+ * 선택지가 여럿이든, 응답 한 줄이든, "계속"·"대화 종료"든 같은 자리·같은 모양이다.
  *
  * 필수 BindWidget (WBP에서 구성):
  *  - Text_SpeakerName   : 화자 이름
  *  - Text_DialogueLine  : 대사 본문
- *  - Btn_Next           : 다음 버튼 (선택지 없을 때 표시)
- *  - Box_Choices        : 선택지 컨테이너 VerticalBox (선택지 있을 때 표시)
+ *  - Box_Choices        : 플레이어 응답 컨테이너 VerticalBox
  */
 UCLASS(Abstract)
 class GUEST_API UGuestDialogueWidgetBase : public UGuestActivatableBase
@@ -53,13 +52,6 @@ private:
 	TObjectPtr<UCommonTextBlock> Text_DialogueLine;
 
 	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UCommonButtonBase> Btn_Next;
-
-	/** Btn_Next 내부 텍스트. PlayerResponseText를 여기에 표시한다. */
-	UPROPERTY(meta = (BindWidget))
-	TObjectPtr<UCommonTextBlock> Text_PlayerResponse;
-
-	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UVerticalBox> Box_Choices;
 
 	/** 선택지 버튼 위젯 클래스. WBP 에디터에서 WBP_DialogueChoice 지정. */
@@ -74,27 +66,9 @@ private:
 	float DialogueWrapTextAt = 0.f;
 
 	void ShowCurrentNode();
-	void PopulateChoices(const TArray<FDialogueChoice>& Choices);
+	void PopulateChoices(const FDialogueNode& Node);
+	void AddChoiceEntry(const FText& Label, FName NextNodeID);
 	void AdvanceTo(FName NextNodeID);
-
-	/**
-	 * 선택지 표시 조건 판정.
-	 *  - 비어 있으면 항상 표시
-	 *  - "Q_Smith_001"           — 그 퀘스트가 진행 중일 때
-	 *  - "Q_Smith_001.Step02"    — 진행 중이고 현재 단계가 Step02일 때
-	 *  - "Q_Smith_001.Completed" — 그 퀘스트를 완료했을 때
-	 *  - "!" 를 앞에 붙이면 부정. "&" 로 여러 조건을 이으면 모두 만족해야 한다.
-	 *
-	 * 예) "Q_Smith_001.Completed&!Q_Smith_002&!Q_Smith_002.Completed"
-	 *     — 1번을 끝냈고 2번은 아직 시작하지 않았을 때. 수락 선택지에 쓴다.
-	 */
-	bool IsChoiceConditionMet(FName ConditionID) const;
-
-	/** 조건 하나를 판정한다. 앞의 "!" 는 부정으로 해석한다. */
-	bool EvaluateSingleCondition(const FString& InCondition) const;
-
-	UFUNCTION()
-	void OnNextClicked();
 
 	void OnChoiceSelected(FName NextNodeID);
 };
