@@ -2,6 +2,24 @@
 #include "GuestSoundSubsystem.h"
 #include "GuestAudioDataAsset.h"
 #include "AkGameplayStatics.h"
+#include "Guest/Sound/GuestSoundTags.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+
+UGuestSoundSubsystem* UGuestSoundSubsystem::Get(const UObject* WorldContextObject)
+{
+    const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
+    const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+    return GameInstance ? GameInstance->GetSubsystem<UGuestSoundSubsystem>() : nullptr;
+}
+
+void UGuestSoundSubsystem::PlayUIClick(const UObject* WorldContextObject, const UGuestAudioDataAsset* DataAsset)
+{
+    if (UGuestSoundSubsystem* SoundSys = Get(WorldContextObject))
+    {
+        SoundSys->PlayGlobalSound(GuestSoundTags::TAG_Sound_Event_UI_ButtonClick, DataAsset);
+    }
+}
 
 void UGuestSoundSubsystem::PlayGlobalSound(FGameplayTag Tag, const UGuestAudioDataAsset* DataAsset)
 {

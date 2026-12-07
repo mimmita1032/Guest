@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "Guest/UI/Base/GuestActivatableBase.h"
+#include "Guest/Utils/GLog.h"
 #include "Guest/Core/Controllers/GuestPlayerController.h"
 #include "Guest/UI/Subsystems/GuestUISubsystem.h"
 #include "Guest/Sound/GuestSoundSubsystem.h"
@@ -15,7 +16,7 @@ void UGuestActivatableBase::NativeOnActivated()
 {
     Super::NativeOnActivated();
 
-    UE_LOG(LogTemp, Verbose, TEXT("[GuestUI] 위젯 활성화: %s"), *GetName());
+    UE_LOG(LogGSystem, Verbose, TEXT("[GuestUI] 위젯 활성화: %s"), *GetName());
 
     // 1. [Open 사운드 자동 재생]
     // AudioData 가 설정된 위젯만 사운드 재생. 비어있으면 스킵.
@@ -36,7 +37,7 @@ void UGuestActivatableBase::NativeOnDeactivated()
 {
     Super::NativeOnDeactivated();
 
-    UE_LOG(LogTemp, Verbose, TEXT("[GuestUI] 위젯 비활성화: %s"), *GetName());
+    UE_LOG(LogGSystem, Verbose, TEXT("[GuestUI] 위젯 비활성화: %s"), *GetName());
 
     // 2. [Close 사운드 자동 재생]
     // AudioData 가 설정된 위젯만 사운드 재생. 비어있으면 스킵.

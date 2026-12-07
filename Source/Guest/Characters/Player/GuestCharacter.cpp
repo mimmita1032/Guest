@@ -129,7 +129,7 @@ void AGuestCharacter::BeginPlay()
       ZoomSpeed = CharacterData->ZoomSpeed;
       SmoothedZoomLength = TargetZoomLength;
 
-      UE_LOG(LogTemp, Log, TEXT("캐릭터 데이터 에셋 로드 성공. 점프력: %f"), CharacterData->JumpZVelocity);
+      UE_LOG(LogGSystem, Log, TEXT("캐릭터 데이터 에셋 로드 성공. 점프력: %f"), CharacterData->JumpZVelocity);
    }
 
     SpringArmComp->TargetArmLength = TargetZoomLength;
@@ -291,16 +291,6 @@ void AGuestCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
           GIC->BindAction(IA_ToggleInventory, ETriggerEvent::Started, this, &AGuestCharacter::ToggleInventoryAction);
        }
 
-       if (IA_SaveGame)
-       {
-          GIC->BindAction(IA_SaveGame, ETriggerEvent::Started, this, &AGuestCharacter::ToggleSaveBoardAction);
-       }
-
-       if (IA_LoadGame)
-       {
-          GIC->BindAction(IA_LoadGame, ETriggerEvent::Started, this, &AGuestCharacter::ToggleLoadBoardAction);
-       }
-
        if (IA_ConfirmPlacement)
        {
           GIC->BindAction(IA_ConfirmPlacement, ETriggerEvent::Started, this, &AGuestCharacter::ConfirmPlacementAction);
@@ -351,7 +341,7 @@ void AGuestCharacter::LookAction(const FInputActionValue& Value)
 void AGuestCharacter::JumpAction(const FInputActionValue& Value)
 {
     Jump();
-    UE_LOG(LogTemp, Log, TEXT("점프 실행"));
+    UE_LOG(LogGSystem, Log, TEXT("점프 실행"));
 }
 
 
@@ -360,7 +350,7 @@ void AGuestCharacter::DigicamShutterAction(const FInputActionValue& Value)
 {
     if (DigicamComponent)
     {
-       UE_LOG(LogTemp, Log, TEXT("디카 셔터 눌림 — 촬영"));
+       UE_LOG(LogGSystem, Log, TEXT("디카 셔터 눌림 — 촬영"));
        DigicamComponent->HandleShutter();
     }
 }
@@ -369,7 +359,7 @@ void AGuestCharacter::DigicamTravelAction(const FInputActionValue& Value)
 {
     if (DigicamComponent)
     {
-       UE_LOG(LogTemp, Log, TEXT("디카 이동 키 눌림"));
+       UE_LOG(LogGSystem, Log, TEXT("디카 이동 키 눌림"));
        DigicamComponent->HandleTravel();
     }
 }
@@ -379,14 +369,19 @@ void AGuestCharacter::DigicamToggleAction(const FInputActionValue& Value)
     UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this);
     if (!UISubsystem || !DigicamComponent) return;
 
-    if (UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam))
+    // 디지캠의 아이템 탭은 인벤토리를 디지캠 위에 쌓는다. 그 상태에서 맨 위 화면만 보고 열림 여부를 판단하면
+    // 디지캠이 닫혀 있다고 착각해 하나를 더 올리게 되고, 두 화면이 번갈아 드러날 뿐 게임으로 돌아가지 못한다.
+    // 디지캠이 스택 어디에든 있으면 "열려 있음"으로 보고 메뉴를 통째로 닫는다.
+    if (UISubsystem->IsWidgetInStack(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam))
     {
-        DigicamComponent->ActivateDigicam();
-    }
-    else
-    {
+        UISubsystem->ClearStack(GuestGameplayTags::TAG_WidgetStack_GameMenu);
         DigicamComponent->DeactivateDigicam();
+        return;
     }
+
+    // 인벤토리만 따로 떠 있었다면 그 자리를 디지캠으로 바꾼다
+    UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam, GuestGameplayTags::TAG_Widget_Inventory);
+    DigicamComponent->ActivateDigicam();
 }
 #pragma endregion
 
@@ -437,7 +432,7 @@ void AGuestCharacter::StartSprinting()
     if (GetCharacterMovement() && CharacterData)
     {
        GetCharacterMovement()->MaxWalkSpeed = CharacterData->SprintSpeed;
-       UE_LOG(LogTemp, Warning, TEXT("달리기 시작: 현재 속도 %f"), CharacterData->SprintSpeed);
+       UE_LOG(LogGSystem, Warning, TEXT("달리기 시작: 현재 속도 %f"), CharacterData->SprintSpeed);
     }
 }
 
@@ -446,7 +441,7 @@ void AGuestCharacter::StopSprinting()
     if (GetCharacterMovement() && CharacterData)
     {
        GetCharacterMovement()->MaxWalkSpeed = CharacterData->WalkSpeed;
-       UE_LOG(LogTemp, Warning, TEXT("달리기 중지: 현재 속도 %f"), CharacterData->WalkSpeed);
+       UE_LOG(LogGSystem, Warning, TEXT("달리기 중지: 현재 속도 %f"), CharacterData->WalkSpeed);
     }
 }
 
@@ -457,13 +452,13 @@ void AGuestCharacter::StopSprinting()
 void AGuestCharacter::StartCrouch(const FInputActionValue& Value)
 {
     Crouch();
-    UE_LOG(LogTemp, Log, TEXT("캐릭터 조작: 앉기 상태 진입"));
+    UE_LOG(LogGSystem, Log, TEXT("캐릭터 조작: 앉기 상태 진입"));
 }
 
 void AGuestCharacter::EndCrouch(const FInputActionValue& Value)
 {
     UnCrouch();
-    UE_LOG(LogTemp, Log, TEXT("캐릭터 조작: 앉기 상태 해제"));
+    UE_LOG(LogGSystem, Log, TEXT("캐릭터 조작: 앉기 상태 해제"));
 }
 #pragma endregion
 #pragma region Inventory
@@ -471,23 +466,8 @@ void AGuestCharacter::ToggleInventoryAction(const FInputActionValue& Value)
 {
    if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
    {
+      // 디지캠 위에서 열면 아이템 탭과 똑같이 그 위에 쌓이고, 닫으면 디지캠으로 돌아간다
       UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Inventory);
-   }
-}
-
-void AGuestCharacter::ToggleSaveBoardAction(const FInputActionValue& Value)
-{
-   if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
-   {
-      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard, GuestGameplayTags::TAG_Widget_LoadBoard);
-   }
-}
-
-void AGuestCharacter::ToggleLoadBoardAction(const FInputActionValue& Value)
-{
-   if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
-   {
-      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard, GuestGameplayTags::TAG_Widget_SaveBoard);
    }
 }
 

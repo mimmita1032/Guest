@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "GInventoryItemWidget.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
 #include "Components/Image.h"
 #include "Components/SizeBox.h"
 #include "Engine/Texture2D.h"
@@ -62,10 +64,7 @@ void UGInventoryItemWidget::NativeOnDragDetected(const FGeometry& InGeometry, co
 	if (!ItemHandle.IsValid() || bInteractionLocked) return;
 
 	// 사운드: 아이템을 클릭해서 집어들 때 (드래그 시작)
-	if (UGuestSoundSubsystem* SoundSys = GetOwningPlayer()->GetGameInstance()->GetSubsystem<UGuestSoundSubsystem>())
-	{
-		SoundSys->PlayGlobalSound(GuestSoundTags::TAG_Sound_Event_UI_ButtonClick, AudioDataAsset);
-	}
+	UGuestSoundSubsystem::PlayUIClick(this, AudioDataAsset);
 
 	UGInventoryItemWidget* DragVisual = CreateWidget<UGInventoryItemWidget>(GetOwningPlayer(), GetClass());
 	if (!DragVisual) return;
@@ -112,5 +111,20 @@ void UGInventoryItemWidget::NativeOnDragCancelled(const FDragDropEvent& InDragDr
 			OnItemDroppedOutside.Broadcast(DragOp->DraggedHandle);
 			G_LOG(TEXT("인벤토리 외부 드롭: OnItemDroppedOutside Broadcast"));
 		}
+	}
+}
+
+void UGInventoryItemWidget::FillSlotContainer(UOverlay* Container, UGInventoryItemWidget* ItemWidget)
+{
+	if (!Container) return;
+
+	Container->ClearChildren();
+	if (!ItemWidget) return;
+
+	if (UOverlaySlot* OverlaySlot = Cast<UOverlaySlot>(Container->AddChild(ItemWidget)))
+	{
+		// 아이템 위젯이 슬롯 크기에 꽉 차도록 확장
+		OverlaySlot->SetHorizontalAlignment(HAlign_Fill);
+		OverlaySlot->SetVerticalAlignment(VAlign_Fill);
 	}
 }

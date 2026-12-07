@@ -11,20 +11,7 @@
 
 void UGEquipSlotWidget::RefreshSlotUI(UGInventoryItemWidget* ItemWidget)
 {
-	if (Overlay_ItemContainer)
-	{
-		Overlay_ItemContainer->ClearChildren();
-		if (ItemWidget)
-		{
-			UOverlaySlot* OverlaySlot = Cast<UOverlaySlot>(Overlay_ItemContainer->AddChild(ItemWidget));
-			if (OverlaySlot)
-			{
-				// 자식 위젯이 부모(장비 슬롯)의 크기에 꽉 차도록 확장
-				OverlaySlot->SetHorizontalAlignment(HAlign_Fill);
-				OverlaySlot->SetVerticalAlignment(VAlign_Fill);
-			}
-		}
-	}
+	UGInventoryItemWidget::FillSlotContainer(Overlay_ItemContainer, ItemWidget);
 }
 
 bool UGEquipSlotWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
@@ -56,10 +43,7 @@ bool UGEquipSlotWidget::NativeOnDrop(const FGeometry& InGeometry, const FDragDro
 	if (InvComp->EquipItem(DragOp->DraggedHandle, EquipSlotType))
 	{
 		// 장착 사운드 재생
-		if (UGuestSoundSubsystem* SoundSys = GetOwningPlayer()->GetGameInstance()->GetSubsystem<UGuestSoundSubsystem>())
-		{
-			SoundSys->PlayGlobalSound(GuestSoundTags::TAG_Sound_Event_UI_ButtonClick, AudioDataAsset);
-		}
+		UGuestSoundSubsystem::PlayUIClick(this, AudioDataAsset);
 		return true;
 	}
 

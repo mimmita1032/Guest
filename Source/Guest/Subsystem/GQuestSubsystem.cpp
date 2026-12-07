@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "GQuestSubsystem.h"
+#include "Guest/Data/Settings/GuestDataSettings.h"
 #include "Guest/Utils/GLog.h"
 #include "Guest/Data/DataAssets/GNarrationDataAsset.h"
 #include "../Save/GuestSaveGame.h"
@@ -37,7 +38,7 @@ void UGQuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	QuestDataTable = Cast<UDataTable>(StaticLoadObject(UDataTable::StaticClass(), nullptr, TEXT("/Game/Quest/DT_QuestData")));
+	QuestDataTable = GetDefault<UGuestDataSettings>()->LoadQuestDataTable();
 	if (QuestDataTable)
 	{
 		G_LOG(TEXT("퀘스트 데이터 테이블 로드 성공"));

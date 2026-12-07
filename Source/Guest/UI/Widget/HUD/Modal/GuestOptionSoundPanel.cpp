@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "GuestOptionSoundPanel.h"
+#include "Guest/Utils/GLog.h"
 #include "Components/Slider.h"
 #include "Components/TextBlock.h"
 #include "Components/CheckBox.h"
@@ -23,7 +24,7 @@ void UGuestOptionSoundPanel::UpdateVolumeRTPC(const UAkRtpc* RTPCAsset, float Sl
 	// 에셋이 에디터에서 할당되지 않았다면 안전하게 무시
 	if (!RTPCAsset)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[OptionSoundPanel] RTPC 에셋이 할당되지 않았습니다!"));
+		UE_LOG(LogGSystem, Warning, TEXT("[OptionSoundPanel] RTPC 에셋이 할당되지 않았습니다!"));
 		return;
 	}
 

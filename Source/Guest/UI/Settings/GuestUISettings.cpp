@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "Guest/UI/Settings/GuestUISettings.h"
+#include "Guest/Utils/GLog.h"
 
 UGuestUISettings::UGuestUISettings()
 {
@@ -18,7 +19,7 @@ TSoftClassPtr<UUserWidget> UGuestUISettings::FindWidgetClassByTag(const FGamepla
         }
     }
 
-    UE_LOG(LogTemp, Warning, TEXT("[GuestUI] Tag '%s' 에 매핑된 위젯 클래스 없음. DefaultGame.ini 확인."),
+    UE_LOG(LogGSystem, Warning, TEXT("[GuestUI] Tag '%s' 에 매핑된 위젯 클래스 없음. DefaultGame.ini 확인."),
         *Tag.ToString());
     return nullptr;
 }

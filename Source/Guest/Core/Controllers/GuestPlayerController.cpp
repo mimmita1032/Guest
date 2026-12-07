@@ -2,6 +2,7 @@
 
 
 #include "Guest/Core/Controllers/GuestPlayerController.h"
+#include "Guest/Core/Cheats/GuestCheatManager.h"
 
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
@@ -41,6 +42,8 @@ namespace
 
 AGuestPlayerController::AGuestPlayerController()
 {
+	// 디버그 콘솔 명령은 치트 매니저가 맡는다 (출시 빌드에는 만들어지지 않는다)
+	CheatClass = UGuestCheatManager::StaticClass();
 }
 
 void AGuestPlayerController::UpdateRotation(float DeltaTime)
@@ -88,10 +91,10 @@ void AGuestPlayerController::BeginPlay()
 			Subsystem->AddMappingContext(DefaultMappingContext, 0);
 		}
 	}
-	if (UGuestUISubsystem* UISys = GetGameInstance()->GetSubsystem<UGuestUISubsystem>())
+	if (UGuestUISubsystem* UISys = UGuestUISubsystem::Get(this))
 	{
 		UISys->PushWidget(GuestGameplayTags::TAG_WidgetStack_GameHUD, GuestGameplayTags::TAG_Widget_GameHUD);
-		UE_LOG(LogTemp, Log, TEXT("UI 시스템: 메인 화면 로드 요청 완료"));
+		UE_LOG(LogGSystem, Log, TEXT("UI 시스템: 메인 화면 로드 요청 완료"));
 	}
 	
 	FInputModeGameOnly InputMode;
@@ -133,7 +136,7 @@ void AGuestPlayerController::CreatePrimaryLayout()
 	TSoftClassPtr<UUserWidget> LayoutClassPtr = UISettings->PrimaryLayoutClass;
 	if (LayoutClassPtr.IsNull())
 	{
-		UE_LOG(LogTemp, Error, TEXT("[GuestUI] GuestUISettings에 PrimaryLayoutClass가 설정되지 않았습니다!"));
+		UE_LOG(LogGSystem, Error, TEXT("[GuestUI] GuestUISettings에 PrimaryLayoutClass가 설정되지 않았습니다!"));
 		return;
 	}
 
@@ -149,7 +152,7 @@ void AGuestPlayerController::CreatePrimaryLayout()
 		
 		// 참고: PrimaryLayout->NativeOnInitialized() 내부에서 
 		// 각 Stack들을 Subsystem에 RegisterStack하게 됩니다.
-		UE_LOG(LogTemp, Log, TEXT("[GuestUI] Primary Layout 생성 및 뷰포트 추가 완료."));
+		UE_LOG(LogGSystem, Log, TEXT("[GuestUI] Primary Layout 생성 및 뷰포트 추가 완료."));
 	}
 }
 
@@ -205,284 +208,6 @@ void AGuestPlayerController::ToggleDebugUI()
 			
 			G_LOG(TEXT("디버그 UI 활성화"));
 		}
-	}
-}
-#pragma endregion
-
-#pragma region QuestDebug
-
-// 헬퍼: GQuestSubsystem 조회 (실패 시 로그 출력 후 nullptr 반환)
-static UGQuestSubsystem* GetQuestSys(APlayerController* PC)
-{
-	UGQuestSubsystem* QuestSys = PC->GetGameInstance()->GetSubsystem<UGQuestSubsystem>();
-	if (!QuestSys)
-	{
-		UE_LOG(LogGSystem, Error, TEXT("[디버그] GQuestSubsystem을 찾을 수 없습니다."));
-	}
-	return QuestSys;
-}
-
-/*
- * 콘솔 명령어: DebugAcceptQuest Q_Main_001
- * 선행 퀘스트·시간 조건 검증을 포함한 정상 수락 흐름을 그대로 탑니다.
- * DataTable에 해당 QuestID Row가 없으면 경고 로그가 출력됩니다.
- */
-/*
- * 콘솔 명령어: DebugSkipToQuest Q_Smith_003
- * 선행 퀘스트를 거슬러 올라가 전부 완료 처리한 뒤 목표 퀘스트를 수락합니다.
- * 뒤쪽 스테이지를 확인하려고 매번 처음부터 플레이하지 않기 위한 것입니다.
- *
- * DebugSetStoryProgress로 진행도만 올려서는 안 됩니다 — 수락은 선행 퀘스트가
- * 실제 완료 장부에 있는지를 봅니다. 나레이션과 보상은 건너뜁니다.
- */
-void AGuestPlayerController::DebugSkipToQuest(FName QuestID)
-{
-	UGQuestSubsystem* QuestSys = GetQuestSys(this);
-	if (!QuestSys) return;
-
-	G_LOG(TEXT("[디버그] 퀘스트 건너뛰기: %s"), *QuestID.ToString());
-	QuestSys->DebugSkipToQuest(QuestID);
-}
-
-void AGuestPlayerController::DebugAcceptQuest(FName QuestID)
-{
-	UGQuestSubsystem* QuestSys = GetQuestSys(this);
-	if (!QuestSys) return;
-
-	G_LOG(TEXT("[디버그] 퀘스트 강제 수락 시도: %s"), *QuestID.ToString());
-	QuestSys->AcceptQuest(QuestID);
-}
-
-/*
- * 콘솔 명령어: DebugUpdateObjective Food0 1
- * 아이템을 직접 줍지 않아도 델리게이트를 강제 Broadcast해 목표 진행도를 올립니다.
- * TargetID는 DataTable Objectives의 TargetID 값과 정확히 일치해야 합니다.
- */
-void AGuestPlayerController::DebugUpdateObjective(FName TargetID, int32 Amount)
-{
-	UGQuestSubsystem* QuestSys = GetQuestSys(this);
-	if (!QuestSys) return;
-
-	G_LOG(TEXT("[디버그] 목표 강제 갱신: TargetID=%s, Amount=%d"), *TargetID.ToString(), Amount);
-	UGQuestSubsystem::ReportObjective(this, TargetID, Amount);
-}
-
-/*
- * 콘솔 명령어: DebugQuestStatus
- * 현재 진행 중인 퀘스트 ID 목록을 로그로 출력합니다.
- * 진행 중인 퀘스트가 없으면 "없음"을 출력합니다.
- */
-void AGuestPlayerController::DebugQuestStatus()
-{
-	UGQuestSubsystem* QuestSys = GetQuestSys(this);
-	if (!QuestSys) return;
-
-	TArray<FName> ActiveIDs = QuestSys->GetActiveQuestIDs();
-	if (ActiveIDs.IsEmpty())
-	{
-		G_LOG(TEXT("[디버그] 진행 중인 퀘스트: 없음"));
-		return;
-	}
-
-	G_LOG(TEXT("[디버그] 진행 중인 퀘스트 (%d개):"), ActiveIDs.Num());
-	for (const FName& ID : ActiveIDs)
-	{
-		G_LOG(TEXT("[디버그]  - %s"), *ID.ToString());
-	}
-}
-
-/*
- * 콘솔 명령어: DebugCompletedQuests
- * 완료된 퀘스트 ID 목록을 로그로 출력합니다.
- * 완료된 퀘스트가 없으면 "없음"을 출력합니다.
- */
-void AGuestPlayerController::DebugCompletedQuests()
-{
-	UGQuestSubsystem* QuestSys = GetQuestSys(this);
-	if (!QuestSys) return;
-
-	TArray<FName> CompletedIDs = QuestSys->GetCompletedQuestIDs();
-	if (CompletedIDs.IsEmpty())
-	{
-		G_LOG(TEXT("[디버그] 완료된 퀘스트: 없음"));
-		return;
-	}
-
-	G_LOG(TEXT("[디버그] 완료된 퀘스트 (%d개):"), CompletedIDs.Num());
-	for (const FName& ID : CompletedIDs)
-	{
-		G_LOG(TEXT("[디버그]  - %s"), *ID.ToString());
-	}
-}
-
-/*
- * 콘솔 명령어: DebugSetStoryProgress 3
- * 스토리 진행도를 강제로 설정합니다. RequiredStoryProgress 게이팅 테스트용.
- */
-void AGuestPlayerController::DebugSetStoryProgress(int32 NewProgress)
-{
-	UGQuestSubsystem* QuestSys = GetQuestSys(this);
-	if (!QuestSys) return;
-
-	QuestSys->SetStoryProgress(NewProgress);
-	G_LOG(TEXT("[디버그] 스토리 진행도 → %d"), QuestSys->GetStoryProgress());
-}
-
-#pragma endregion
-
-#pragma region  SaveDebug
-/*
- * 콘솔 명령어: DebugKill
- * 사망 경로를 그대로 태웁니다.
- *
- * DebugSetHealth 0 으로는 죽지 않습니다. 그것은 어트리뷰트를 직접 쓰는데,
- * 사망 판정은 PostGameplayEffectExecute 안에 있어 GameplayEffect가 적용될 때만
- * 호출되기 때문입니다.
- */
-void AGuestPlayerController::DebugKill()
-{
-	APawn* P = GetPawn();
-	if (!P) return;
-
-	IAbilitySystemInterface* ASCInterface = Cast<IAbilitySystemInterface>(P);
-	UAbilitySystemComponent* ASC = ASCInterface ? ASCInterface->GetAbilitySystemComponent() : nullptr;
-	if (!ASC) return;
-
-	ASC->SetNumericAttributeBase(UGuestAttributeSet::GetCurrentHealthAttribute(), 0.f);
-
-	if (!ASC->HasMatchingGameplayTag(GuestGameplayTags::TAG_State_Dead))
-	{
-		G_LOG(TEXT("[디버그] 즉시 사망"));
-		ASC->AddLooseGameplayTag(GuestGameplayTags::TAG_State_Dead);
-	}
-}
-
-/*
- * 콘솔 명령어: DebugTravel 2030 21
- * RequiredStoryProgress를 무시하고 해당 좌표로 이동합니다.
- * 뒤쪽 스테이지 확인용 — 정상 이동은 디지캠이 게이팅을 검사합니다.
- */
-void AGuestPlayerController::DebugTravel(int32 Year, int32 AreaCode)
-{
-	UGameInstance* GI = GetGameInstance();
-	UGSpacetimeSubsystem* SpacetimeSys = GI ? GI->GetSubsystem<UGSpacetimeSubsystem>() : nullptr;
-	if (!SpacetimeSys) return;
-
-	FSpacetimeData Data;
-	const ESpacetimeSearchResult Result = SpacetimeSys->SearchSpacetime(Year, AreaCode, Data);
-
-	// Locked도 그대로 보낸다. 게이팅을 건너뛰는 것이 이 명령의 목적이다.
-	if (Result == ESpacetimeSearchResult::NoMatch)
-	{
-		G_WARN(TEXT("[디버그] 좌표 %d/%d 를 찾지 못했습니다."), Year, AreaCode);
-		return;
-	}
-
-	G_LOG(TEXT("[디버그] 강제 이동: %d/%d"), Year, AreaCode);
-	SpacetimeSys->ExecuteTravelIgnoringLock(Data);
-}
-
-void AGuestPlayerController::DebugSetHealth(float NewHealth)
-{
-	if (APawn* P = GetPawn())
-	{
-		if (IAbilitySystemInterface* ASCInterface = Cast<IAbilitySystemInterface>(P))
-		{
-			if (UAbilitySystemComponent* ASC = ASCInterface->GetAbilitySystemComponent())
-			{
-				ASC->SetNumericAttributeBase(UGuestAttributeSet::GetCurrentHealthAttribute(), NewHealth);
-				G_LOG(TEXT("[디버그] Health → %.1f"), NewHealth);
-			}
-		}
-	}
-}
-void AGuestPlayerController::DebugSetBattery(float NewBattery)
-{
-	if (APawn* P = GetPawn())
-	{
-		if (IAbilitySystemInterface* ASCInterface = Cast<IAbilitySystemInterface>(P))
-		{
-			if (UAbilitySystemComponent* ASC = ASCInterface->GetAbilitySystemComponent())
-			{
-				ASC->SetNumericAttributeBase(UGuestAttributeSet::GetCurrentBatteryAttribute(), NewBattery);
-				G_LOG(TEXT("[디버그] Battery → %.1f"), NewBattery);
-			}
-		}
-	}
-}
-#pragma endregion
-
-#pragma region SkillDebug
-
-// 헬퍼: GSkillMasterySubsystem 조회 (실패 시 로그 출력 후 nullptr 반환)
-static UGSkillMasterySubsystem* GetSkillSys(APlayerController* PC)
-{
-	UGSkillMasterySubsystem* SkillSys = PC->GetGameInstance()->GetSubsystem<UGSkillMasterySubsystem>();
-	if (!SkillSys)
-	{
-		UE_LOG(LogGSystem, Error, TEXT("[디버그] GSkillMasterySubsystem을 찾을 수 없습니다."));
-	}
-	return SkillSys;
-}
-
-/*
- * 콘솔 명령어: DebugDiscoverSkill Guest.Skill.Camera.Flash
- * DiscoverSkill()을 그대로 호출한다. Book 연동 없이 Locked → InTheory만 강제 전이.
- */
-void AGuestPlayerController::DebugDiscoverSkill(FGameplayTag SkillTag)
-{
-	UGSkillMasterySubsystem* SkillSys = GetSkillSys(this);
-	if (!SkillSys) return;
-
-	const bool bDiscovered = SkillSys->DiscoverSkill(SkillTag);
-	G_LOG(TEXT("[디버그] Skill Discover 시도: %s → %s"),
-		*SkillTag.ToString(), bDiscovered ? TEXT("성공") : TEXT("실패/무시"));
-}
-
-/*
- * 콘솔 명령어: DebugAddSkillProgress Guest.Skill.Progress.Camera.FlashUsed 1.0
- * HandleSkillProgressEvent()를 그대로 호출한다. 해당 이벤트를 요구하는 InTheory Skill만 영향받음.
- */
-void AGuestPlayerController::DebugAddSkillProgress(FGameplayTag ProgressEventTag, float Amount)
-{
-	UGSkillMasterySubsystem* SkillSys = GetSkillSys(this);
-	if (!SkillSys) return;
-
-	G_LOG(TEXT("[디버그] Skill Progress 강제 추가: %s += %.2f"), *ProgressEventTag.ToString(), Amount);
-	SkillSys->HandleSkillProgressEvent(ProgressEventTag, Amount);
-}
-
-/*
- * 콘솔 명령어: DebugSkillStatus Guest.Skill.Camera.Flash
- * 해당 Skill의 State와 MasteryConditions별 진행도를 로그로 출력한다.
- */
-void AGuestPlayerController::DebugSkillStatus(FGameplayTag SkillTag)
-{
-	UGSkillMasterySubsystem* SkillSys = GetSkillSys(this);
-	if (!SkillSys) return;
-
-	if (!SkillSys->IsSkillDataReady())
-	{
-		G_LOG(TEXT("[디버그] Skill 데이터가 아직 준비되지 않음"));
-		return;
-	}
-
-	const UGSkillDefinition* Definition = SkillSys->FindSkillDefinition(SkillTag);
-	if (!Definition)
-	{
-		G_LOG(TEXT("[디버그] [%s] Definition을 찾을 수 없음"), *SkillTag.ToString());
-		return;
-	}
-
-	static const UEnum* StateEnum = StaticEnum<ESkillState>();
-	const ESkillState State = SkillSys->GetSkillState(SkillTag);
-	G_LOG(TEXT("[디버그] [%s] State=%s"), *SkillTag.ToString(), *StateEnum->GetNameStringByValue(static_cast<int64>(State)));
-
-	for (const FSkillMasteryCondition& Condition : Definition->MasteryConditions)
-	{
-		const float Progress = SkillSys->GetSkillProgress(SkillTag, Condition.ProgressEventTag);
-		G_LOG(TEXT("[디버그]  - %s : %.2f / %.2f"),
-			*Condition.ProgressEventTag.ToString(), Progress, Condition.RequiredAmount);
 	}
 }
 #pragma endregion

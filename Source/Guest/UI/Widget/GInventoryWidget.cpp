@@ -310,10 +310,7 @@ void UGInventoryWidget::HandleItemDroppedOutside(FInventoryItemHandle Handle)
 	if (!Handle.IsValid()) return;
 	if (!InventoryComponent) return;
 
-	if (UGuestSoundSubsystem* SoundSys = GetGameInstance()->GetSubsystem<UGuestSoundSubsystem>())
-	{
-		SoundSys->PlayGlobalSound(GuestSoundTags::TAG_Sound_Event_UI_ButtonClick, AudioDataAsset);
-	}
+	UGuestSoundSubsystem::PlayUIClick(this, AudioDataAsset);
 
 	InventoryComponent->DropItem(Handle);
 }

@@ -11,6 +11,12 @@
 #include "Guest/Utils/GLog.h"
 #include "DrawDebugHelpers.h"
 
+static TAutoConsoleVariable<bool> CVarDrawAISight(
+	TEXT("guest.AI.DrawSight"),
+	false,
+	TEXT("AI 시야 원뿔과 수치를 화면에 그린다"),
+	ECVF_Cheat);
+
 // Blackboard 키 이름 정의 — BB_TargetActor / BB_LastKnownLocation은 AGuestAIControllerBase에서 정의한다.
 const FName AGuestAIController::BB_TargetLocation        = TEXT("TargetLocation");
 const FName AGuestAIController::BB_ScheduledDestination  = TEXT("ScheduledDestination");
@@ -53,6 +59,9 @@ void AGuestAIController::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 #if ENABLE_DRAW_DEBUG
+	// 시야 원뿔은 튜닝할 때만 본다. 평소 플레이 화면에 개발용 선이 깔리지 않게 콘솔 변수로 켠다
+	if (!CVarDrawAISight.GetValueOnGameThread()) return;
+
 	APawn* ControlledPawn = GetPawn();
 	if (!ControlledPawn || !SightConfig) return;
 

@@ -26,10 +26,7 @@ bool UGInventorySlotWidget::NativeOnDrop(const FGeometry& InGeometry, const FDra
 			OnSlotItemDropped.Broadcast(DragOp->DraggedHandle, TargetX, TargetY);
 
 			// 사운드: 슬롯에 아이템을 내려놓았을 때 (장착/드롭 사운드)
-			if (UGuestSoundSubsystem* SoundSys = GetOwningPlayer()->GetGameInstance()->GetSubsystem<UGuestSoundSubsystem>())
-			{
-				SoundSys->PlayGlobalSound(GuestSoundTags::TAG_Sound_Event_UI_ButtonClick, AudioDataAsset);
-			}
+			UGuestSoundSubsystem::PlayUIClick(this, AudioDataAsset);
 
 			G_LOG(TEXT("아이템 드롭: 타겟 좌표 (%d, %d)"), TargetX, TargetY);
 			return true;
