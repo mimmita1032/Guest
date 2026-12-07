@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "GInventoryItemWidget.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
 #include "Components/Image.h"
 #include "Components/SizeBox.h"
 #include "Engine/Texture2D.h"
@@ -109,5 +111,20 @@ void UGInventoryItemWidget::NativeOnDragCancelled(const FDragDropEvent& InDragDr
 			OnItemDroppedOutside.Broadcast(DragOp->DraggedHandle);
 			G_LOG(TEXT("인벤토리 외부 드롭: OnItemDroppedOutside Broadcast"));
 		}
+	}
+}
+
+void UGInventoryItemWidget::FillSlotContainer(UOverlay* Container, UGInventoryItemWidget* ItemWidget)
+{
+	if (!Container) return;
+
+	Container->ClearChildren();
+	if (!ItemWidget) return;
+
+	if (UOverlaySlot* OverlaySlot = Cast<UOverlaySlot>(Container->AddChild(ItemWidget)))
+	{
+		// 아이템 위젯이 슬롯 크기에 꽉 차도록 확장
+		OverlaySlot->SetHorizontalAlignment(HAlign_Fill);
+		OverlaySlot->SetVerticalAlignment(VAlign_Fill);
 	}
 }

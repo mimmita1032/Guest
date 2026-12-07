@@ -1,6 +1,7 @@
 ﻿// Copyright (c) 2026 Anything Left Behind?. All rights reserved.
 
 #include "GSpacetimeSubsystem.h"
+#include "Guest/Data/Settings/GuestDataSettings.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
 #include "UObject/UObjectGlobals.h"
@@ -13,7 +14,7 @@ void UGSpacetimeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	SpacetimeDataTable = Cast<UDataTable>(StaticLoadObject(UDataTable::StaticClass(), nullptr, TEXT("/Game/Environment/Sky/DT_SpacetimeData")));
+	SpacetimeDataTable = GetDefault<UGuestDataSettings>()->LoadSpacetimeDataTable();
 	if (SpacetimeDataTable)
 	{
 		G_LOG(TEXT("시공간 데이터 테이블 로드 성공"));

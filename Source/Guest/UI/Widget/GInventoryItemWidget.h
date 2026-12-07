@@ -20,6 +20,9 @@ class GUEST_API UGInventoryItemWidget : public UCommonUserWidget
 	GENERATED_BODY()
 
 public:
+	/** 장비·퀵슬롯처럼 칸 하나에 아이템 하나가 꽉 차게 들어가는 슬롯을 채운다. ItemWidget이 없으면 비우기만 한다 */
+	static void FillSlotContainer(class UOverlay* Container, UGInventoryItemWidget* ItemWidget);
+
 	// InRuntimeIcon이 있으면 InIcon 대신 그것을 표시한다 (사진처럼 개체마다 그림이 다른 아이템)
 	void InitItem(FInventoryItemHandle InHandle, TSoftObjectPtr<UTexture2D> InIcon,
 				  FIntPoint InGridSize, float InSlotSize, UTexture2D* InRuntimeIcon = nullptr);
