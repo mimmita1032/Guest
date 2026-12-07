@@ -14,7 +14,7 @@ class UGDigicamComponent;
  *
  * 디지캠 메뉴의 모든 탭 페이지가 상속하는 베이스.
  * 탭이 활성/비활성될 때 데이터 갱신 훅을 주고, 공통 버튼 두 개(선택)를 디지캠 컴포넌트에 연결한다.
- *  - Btn_Shutter : 지금 있는 곳을 촬영 (UGDigicamComponent::HandleShutter)
+ *  - Btn_Shutter : 메뉴를 닫고 카메라를 든다 (UGDigicamComponent::RaiseCamera)
  *  - Btn_Travel  : 좌표가 맞은 시공간으로 이동 (UGDigicamComponent::HandleTravel)
  * WBP에 같은 이름의 WBP_GuestCommonButton을 두면 자동으로 묶인다. 없으면 무시한다.
  */

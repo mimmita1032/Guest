@@ -76,6 +76,13 @@ public:
 	bool IsWidgetActive(FGameplayTag StackTag, FGameplayTag WidgetTag) const;
 
 	/**
+	 * HUD 위로 화면이 하나라도 떠 있는가 (메뉴·모달·바 대화·나레이션).
+	 * 그동안에는 게임 쪽 조작(카메라 들기 등)을 받지 않아야 할 때 쓴다.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Guest|UI")
+	bool IsAnyScreenOpen() const;
+
+	/**
 	 * 바 모드 전체화면 대화를 BarDialogue 스택에 열고 세션을 시작한다.
 	 * 위젯 활성화 시 GetPendingDialogueAsset()으로 데이터를 가져간다.
 	 */

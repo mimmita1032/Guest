@@ -15,8 +15,6 @@ class UInputMappingContext;
 class UInputAction;
 class UGDigicamComponent;
 class UGCameraComponent;
-class USceneCaptureComponent2D;
-class UTextureRenderTarget2D;
 class UGCharacterDataAsset;
 class UGCharacterGASData;
 class UGInputConfigData;
@@ -111,12 +109,6 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Digicam")
     TObjectPtr<UGCameraComponent> CameraComponent;
 
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Digicam")
-    TObjectPtr<USceneCaptureComponent2D> PhotoCaptureComponent;
-
-    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Digicam")
-    TObjectPtr<UTextureRenderTarget2D> PhotoRenderTarget;
-
 #pragma region Digicam Functions
     // 셔터 — 촬영 전용
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
@@ -130,6 +122,10 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
     TObjectPtr<UInputAction> IA_DigicamToggle;
 
+    // 카메라 들기/내리기. 들고 있는 동안 1인칭으로 바뀌고 화면이 곧 사진이 된다
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
+    TObjectPtr<UInputAction> IA_PhotoAim;
+
     // 입력 처리 함수
     UFUNCTION()
     void DigicamShutterAction(const FInputActionValue& Value);
@@ -139,6 +135,32 @@ protected:
 
     UFUNCTION()
     void DigicamToggleAction(const FInputActionValue& Value);
+
+    UFUNCTION()
+    void PhotoAimAction(const FInputActionValue& Value);
+
+    // 카메라를 들거나 내렸을 때 (UGCameraComponent::OnAimChanged) — 몸이 시선을 따라 돌게 바꾼다
+    UFUNCTION()
+    void HandlePhotoAimChanged(bool bAiming);
+
+    // 카메라를 든 정도 (0 = 평상시, 1 = 완전히 듦). 화각 전환을 부드럽게 잇는 데 쓴다
+    float PhotoAimBlend = 0.0f;
+
+    // 평상시 카메라가 조종 방향보다 숙여 보는 각도 (블루프린트의 CameraComp 상대 회전, 3인칭 구도용).
+    // 카메라를 들면 0으로 펴고 그만큼 조종 피치를 옮겨, 보던 방향이 그대로 이어지게 한다.
+    float DefaultCameraPitch = 0.0f;
+
+
+    // 카메라를 들었을 때의 피치 제한. 평상시(3인칭)보다 넓다 — 1인칭이라 지면에 파묻힐 팔이 없다
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Pitch")
+    float AimMinViewPitch = -75.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Pitch")
+    float AimMaxViewPitch = 80.0f;
+
+    // 평상시 화각 → 조준 화각으로 넘어가는 속도
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Camera|Zoom")
+    float AimBlendSpeed = 10.0f;
 #pragma endregion
 
 #pragma region CameraZoom
@@ -175,10 +197,10 @@ protected:
 public:
     // AGuestPlayerController::UpdateRotation에서 ControlRotation 클램프에 사용
     UFUNCTION(BlueprintPure, Category = "Camera|Pitch")
-    float GetMinViewPitch() const { return MinViewPitch; }
+    float GetMinViewPitch() const;
 
     UFUNCTION(BlueprintPure, Category = "Camera|Pitch")
-    float GetMaxViewPitch() const { return MaxViewPitch; }
+    float GetMaxViewPitch() const;
 
 protected:
     // 카메라 피치 제한 (바닥 회피 계산 및 ControlRotation 클램프에 사용)

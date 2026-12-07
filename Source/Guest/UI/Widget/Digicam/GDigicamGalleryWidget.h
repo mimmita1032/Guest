@@ -34,7 +34,8 @@ protected:
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<UImage> IMG_SelectedPhoto;
 
-	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
+	// 연도만 따로 크게 보여주고 싶을 때 (선택적 — 날짜에 이미 들어 있다)
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TXT_SelectedYear;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
@@ -47,6 +48,18 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Digicam|Layout", meta = (ClampMin = "0.0"))
 	float PlaceNameWrapTextAt = 0.f;
 
+	// 무엇을 얼마나 잘 찍었는지 한 줄 (예: 달동네 주택가 · 잘 찍힘). 피사체 없는 사진이면 숨긴다
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TXT_SelectedSubject;
+
+	// 사진 장수 (예: 3장)
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> TXT_Count;
+
+	// 상세 패널 전체 (사진 + 설명). 사진이 없으면 통째로 숨긴다
+	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> WGT_Detail;
+
 	// 사진 0장일 때 표시할 안내 위젯 (선택적)
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> WGT_EmptyHint;
@@ -55,6 +68,7 @@ private:
 	void RefreshPhotoList();
 	void ShowPhotoDetail(const FPhotoData& Photo);
 	void ShowEmptyState();
+	void RefreshCount();
 	UGPhotoLibrarySubsystem* GetPhotoLibrary() const;
 
 	UFUNCTION()
