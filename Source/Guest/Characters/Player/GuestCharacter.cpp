@@ -291,16 +291,6 @@ void AGuestCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
           GIC->BindAction(IA_ToggleInventory, ETriggerEvent::Started, this, &AGuestCharacter::ToggleInventoryAction);
        }
 
-       if (IA_SaveGame)
-       {
-          GIC->BindAction(IA_SaveGame, ETriggerEvent::Started, this, &AGuestCharacter::ToggleSaveBoardAction);
-       }
-
-       if (IA_LoadGame)
-       {
-          GIC->BindAction(IA_LoadGame, ETriggerEvent::Started, this, &AGuestCharacter::ToggleLoadBoardAction);
-       }
-
        if (IA_ConfirmPlacement)
        {
           GIC->BindAction(IA_ConfirmPlacement, ETriggerEvent::Started, this, &AGuestCharacter::ConfirmPlacementAction);
@@ -379,7 +369,8 @@ void AGuestCharacter::DigicamToggleAction(const FInputActionValue& Value)
     UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this);
     if (!UISubsystem || !DigicamComponent) return;
 
-    if (UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam))
+    // 인벤토리가 떠 있으면 그 위에 쌓지 않고 자리를 바꾼다. 둘이 쌓이면 닫을 때 서로 번갈아 드러나 게임으로 돌아가지 못한다
+    if (UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam, GuestGameplayTags::TAG_Widget_Inventory))
     {
         DigicamComponent->ActivateDigicam();
     }
@@ -471,23 +462,15 @@ void AGuestCharacter::ToggleInventoryAction(const FInputActionValue& Value)
 {
    if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
    {
-      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Inventory);
-   }
-}
+      // 디지캠 메뉴가 떠 있으면 그 위에 쌓지 않고 자리를 바꾼다 (DigicamToggleAction과 같은 이유)
+      const bool bDigicamWasOpen = UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam);
+      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Inventory, GuestGameplayTags::TAG_Widget_Digicam);
 
-void AGuestCharacter::ToggleSaveBoardAction(const FInputActionValue& Value)
-{
-   if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
-   {
-      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard, GuestGameplayTags::TAG_Widget_LoadBoard);
-   }
-}
-
-void AGuestCharacter::ToggleLoadBoardAction(const FInputActionValue& Value)
-{
-   if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
-   {
-      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard, GuestGameplayTags::TAG_Widget_SaveBoard);
+      // 디지캠 화면을 내렸으면 디지캠 자체도 꺼야 상태가 어긋나지 않는다
+      if (bDigicamWasOpen && DigicamComponent)
+      {
+         DigicamComponent->DeactivateDigicam();
+      }
    }
 }
 
