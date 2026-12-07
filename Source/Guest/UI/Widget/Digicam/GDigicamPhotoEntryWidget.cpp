@@ -25,11 +25,22 @@ void UGDigicamPhotoEntryWidget::NativeOnListItemObjectSet(UObject* ListItemObjec
 	// 장소명은 길이가 제각각이라 목록 칸을 넘긴다 — 잘리는 대신 접히게 한다.
 	UGuestBlueprintLibrary::ApplyAutoWrap(TXT_PlaceName, PlaceNameWrapTextAt);
 	TXT_PlaceName->SetText(Photo.PlaceName);
+
+	// 목록 위젯은 재활용된다 — 앞서 선택됐던 칸의 테두리가 남지 않게 지금 상태로 맞춘다
+	if (WGT_Selected)
+	{
+		WGT_Selected->SetVisibility(IsListItemSelected() ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+	}
 }
 
 void UGDigicamPhotoEntryWidget::NativeOnItemSelectionChanged(bool bIsSelected)
 {
 	IUserListEntry::NativeOnItemSelectionChanged(bIsSelected);
+
+	if (WGT_Selected)
+	{
+		WGT_Selected->SetVisibility(bIsSelected ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Hidden);
+	}
 
 	if (bIsSelected && CachedEntryObj.IsValid())
 	{

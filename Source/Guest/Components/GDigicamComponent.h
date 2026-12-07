@@ -20,7 +20,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnTravelDenied, ESpacetimeSearchRes
  * UGDigicamComponent
  *
  * 라무스의 디지캠. 두 가지 일을 한다.
- *  - 촬영(HandleShutter): 지금 있는 곳을 찍는다. 디지캠을 꺼낸 동안 언제든.
+ *  - 촬영(HandleShutter): 지금 있는 곳을 찍는다. 카메라를 들고 있는 동안(UGCameraComponent::IsAiming)에만.
  *  - 이동(HandleTravel): 이동 탭에서 고른 좌표(SelectedCoordinate)로 현실의 시공간을 건넌다.
  * 좌표는 DT_SpacetimeData의 행이며, 목록(GetListedCoordinates)에서 고른다. 숫자를 맞추는 다이얼은 없다.
  */
@@ -32,11 +32,15 @@ class GUEST_API UGDigicamComponent : public UActorComponent
 public:
 	UGDigicamComponent();
 
-	// 디지캠 꺼내기 — 뷰파인더를 켜고 고른 좌표의 잠금 상태를 다시 판정한다
+	// 디지캠 꺼내기 — 고른 좌표의 잠금 상태를 다시 판정한다
 	void ActivateDigicam();
 
 	// 디지캠 넣기
 	void DeactivateDigicam();
+
+	// 메뉴를 닫고 카메라를 든다 (카메라 탭의 버튼). 이미 들고 있으면 아무 일도 없다
+	UFUNCTION(BlueprintCallable, Category = "Digicam")
+	void RaiseCamera();
 
 	// 셔터: 지금 있는 곳을 촬영한다 (이동과 무관)
 	UFUNCTION(BlueprintCallable, Category = "Digicam")
@@ -105,4 +109,11 @@ protected:
 
 	bool bHasSelection = false;
 	ESpacetimeSearchResult SelectionResult = ESpacetimeSearchResult::NoMatch;
+
+private:
+	// RaiseCamera가 메뉴가 걷히기를 기다리는 동안 도는 타이머
+	void TryRaiseCamera();
+
+	FTimerHandle RaiseCameraTimer;
+	int32 RaiseCameraTries = 0;
 };

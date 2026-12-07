@@ -104,6 +104,19 @@ struct FSpacetimeData : public FTableRowBase
 	}
 };
 
+// 피사체가 사진에 얼마나 잘 담겼는가.
+// 의뢰(사진 목표)는 Good 이상이어야 진행된다 — Rough는 "찍히긴 했는데 알아보기 어렵다"는 뜻이다.
+UENUM(BlueprintType)
+enum class EPhotoGrade : uint8
+{
+	// 피사체가 없다
+	None,
+	// 잡히긴 했지만 작거나 구석에 걸쳤다
+	Rough,
+	Good,
+	Great
+};
+
 // 촬영된 사진 한 장의 데이터
 USTRUCT(BlueprintType)
 struct FPhotoData
@@ -139,12 +152,18 @@ struct FPhotoData
 	UPROPERTY(BlueprintReadOnly, Category = "Photo")
 	FDateTime RealWorldTime;
 
-	// 무엇을 찍었는가 (퀘스트 목표 판정용).
-	// 지금은 촬영 좌표의 FSpacetimeData::PhotoSubjectID가 그대로 들어간다 — 장소 단위 판정.
-	// 추후 카메라에 피사체 조준(트레이스)이 생기면 이 필드를 실제 피사체로 채우면 되고,
-	// 퀘스트 데이터와 판정 로직은 그대로 둘 수 있다.
+	// 무엇을 찍었는가 (퀘스트 목표 판정용). 셔터를 누른 순간 화면에 담긴 피사체다.
+	// 피사체 없이 찍힌 사진은 None.
 	UPROPERTY(BlueprintReadOnly, Category = "Photo")
 	FName SubjectID;
+
+	// 피사체의 표시 이름 (촬영 시점에 복사해 둔다 — 그 레벨을 떠난 뒤에도 갤러리에 띄워야 한다)
+	UPROPERTY(BlueprintReadOnly, Category = "Photo")
+	FText SubjectName;
+
+	// 얼마나 잘 담겼는가
+	UPROPERTY(BlueprintReadOnly, Category = "Photo")
+	EPhotoGrade Grade = EPhotoGrade::None;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnPhotoTaken, const FPhotoData&, Photo);

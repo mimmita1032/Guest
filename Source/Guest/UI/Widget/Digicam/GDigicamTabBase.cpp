@@ -33,7 +33,8 @@ void UGDigicamTabBase::HandleShutterClicked()
 {
 	if (UGDigicamComponent* Digicam = GetDigicam())
 	{
-		Digicam->HandleShutter();
+		// 메뉴 안에서는 찍지 않는다 — 메뉴를 닫고 카메라를 든 뒤, 화면을 보며 찍는다
+		Digicam->RaiseCamera();
 	}
 }
 

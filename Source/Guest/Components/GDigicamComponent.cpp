@@ -5,6 +5,8 @@
 #include "Guest/Data/DataAssets/GSpacetimeTypes.h"
 #include "Guest/Subsystem/GSpacetimeSubsystem.h"
 #include "Guest/Components/GCameraComponent.h"
+#include "Guest/GameplayTags/GuestGameplayTags.h"
+#include "Guest/UI/Subsystems/GuestUISubsystem.h"
 #include "Guest/Utils/GLog.h"
 
 UGDigicamComponent::UGDigicamComponent()
@@ -27,12 +29,6 @@ UGCameraComponent* UGDigicamComponent::GetCameraComponent() const
 
 void UGDigicamComponent::ActivateDigicam()
 {
-	// 뷰파인더는 디지캠을 보고 있는 동안만 돈다 — 씬을 매 프레임 한 번 더 그리는 비용이다
-	if (UGCameraComponent* CamComp = GetCameraComponent())
-	{
-		CamComp->SetViewfinderActive(true);
-	}
-
 	// 닫혀 있는 동안 진행도가 올라 고른 좌표가 열렸을 수 있다
 	CurrentState = EDigicamState::Browsing;
 	RefreshSelection();
@@ -42,13 +38,6 @@ void UGDigicamComponent::ActivateDigicam()
 void UGDigicamComponent::DeactivateDigicam()
 {
 	CurrentState = EDigicamState::Inactive;
-
-	// 탭 전환과 달리 디지캠을 닫을 때는 OnTabDeactivated가 오지 않는다.
-	// 여기서 확실히 꺼야 뷰파인더가 평상시에 계속 도는 일이 없다.
-	if (UGCameraComponent* CamComp = GetCameraComponent())
-	{
-		CamComp->SetViewfinderActive(false);
-	}
 
 	G_LOG(TEXT("디지캠 비활성화"));
 }
@@ -131,20 +120,66 @@ void UGDigicamComponent::BroadcastSelection()
 	OnSelectionChanged.Broadcast(SelectedCoordinate, SelectionResult, CurrentState);
 }
 
+void UGDigicamComponent::RaiseCamera()
+{
+	UGCameraComponent* CamComp = GetCameraComponent();
+	if (!CamComp) return;
+
+	if (UGuestUISubsystem* UISys = UGuestUISubsystem::Get(this))
+	{
+		UISys->ClearStack(GuestGameplayTags::TAG_WidgetStack_GameMenu);
+	}
+	DeactivateDigicam();
+
+	// 메뉴는 닫히는 전환이 끝나야 스택에서 빠진다. 그 전에 들면 "화면이 열려 있다"로 읽혀
+	// 캐릭터가 곧바로 카메라를 내려 버리므로, 메뉴가 완전히 걷힌 뒤에 든다.
+	RaiseCameraTries = 0;
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(RaiseCameraTimer, this, &UGDigicamComponent::TryRaiseCamera, 0.05f, true);
+	}
+}
+
+void UGDigicamComponent::TryRaiseCamera()
+{
+	const UGuestUISubsystem* UISys = UGuestUISubsystem::Get(this);
+	const bool bScreenOpen = UISys && UISys->IsAnyScreenOpen();
+
+	// 1초가 지나도 화면이 남아 있으면 다른 화면(대화 등)이 뜬 것이다 — 들지 않는다
+	if (bScreenOpen && ++RaiseCameraTries < 20)
+	{
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RaiseCameraTimer);
+	}
+
+	if (!bScreenOpen)
+	{
+		if (UGCameraComponent* CamComp = GetCameraComponent())
+		{
+			CamComp->BeginAim();
+		}
+	}
+}
+
 void UGDigicamComponent::HandleShutter()
 {
 	// 셔터는 오직 촬영만 한다. 이동은 HandleTravel의 몫이다.
 	// 찍히는 것은 "지금 눈앞의 장면"이고, 사진에 박히는 장소·연도도 "지금 있는 좌표"다.
-	if (CurrentState == EDigicamState::Inactive)
-	{
-		// 디지캠을 꺼내지 않았으면 찍을 카메라가 없다
-		return;
-	}
-
 	UGCameraComponent* CamComp = GetCameraComponent();
 	if (!CamComp)
 	{
 		G_WARN(TEXT("디지캠: 카메라 컴포넌트를 찾을 수 없어 촬영할 수 없습니다."));
+		return;
+	}
+
+	// 카메라를 들고 있을 때만 찍는다. 셔터 입력(좌클릭)은 메뉴가 떠 있어도 게임으로 들어오므로,
+	// 여기서 걸러 주지 않으면 메뉴의 아무 곳이나 누를 때마다 사진이 찍힌다.
+	if (!CamComp->CanShoot())
+	{
 		return;
 	}
 
@@ -184,12 +219,10 @@ void UGDigicamComponent::HandleShutter()
 	// "무엇을 찍었는가"는 좌표가 아니라 프레임에서 나온다.
 	// 한 레벨에 찍을 것이 여럿이면 좌표만으로는 구별할 수 없기 때문이다.
 	// 셔터 직전에 판정해야 뷰파인더에 담긴 그림과 결과가 어긋나지 않는다.
-	Meta.SubjectID = CamComp->ResolveSubjectID(PlaceSubjectID);
+	CamComp->ResolveShot(PlaceSubjectID, Meta);
 
-	if (!CamComp->TakePhoto(Meta))
-	{
-		G_WARN(TEXT("디지캠: 사진을 남기지 못했습니다 (인벤토리 공간 부족 등)."));
-	}
+	// 거절 사유(피사체 없음·공간 부족)는 카메라가 OnShutterResult로 알린다
+	CamComp->TakePhoto(Meta);
 }
 
 void UGDigicamComponent::HandleTravel()

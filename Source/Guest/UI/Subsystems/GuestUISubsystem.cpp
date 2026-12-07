@@ -117,6 +117,26 @@ bool UGuestUISubsystem::IsWidgetActive(FGameplayTag StackTag, FGameplayTag Widge
     return WidgetClass && ActiveWidget->IsA(WidgetClass);
 }
 
+bool UGuestUISubsystem::IsAnyScreenOpen() const
+{
+    const FGameplayTag ScreenStacks[] = {
+        GuestGameplayTags::TAG_WidgetStack_GameMenu,
+        GuestGameplayTags::TAG_WidgetStack_Modal,
+        GuestGameplayTags::TAG_WidgetStack_BarDialogue,
+        GuestGameplayTags::TAG_WidgetStack_Narration,
+    };
+
+    for (const FGameplayTag& StackTag : ScreenStacks)
+    {
+        UCommonActivatableWidgetContainerBase* const* Stack = StackMap.Find(StackTag);
+        if (Stack && *Stack && (*Stack)->GetActiveWidget())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool UGuestUISubsystem::ToggleWidget(FGameplayTag StackTag, FGameplayTag WidgetTag, FGameplayTag ReplaceWidgetTag)
 {
     if (IsWidgetActive(StackTag, WidgetTag))

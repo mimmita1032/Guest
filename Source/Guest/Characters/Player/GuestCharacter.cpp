@@ -14,8 +14,6 @@
 #include "Kismet/GameplayStatics.h"
 #include "Guest/Components/GDigicamComponent.h"
 #include "Guest/Components/GCameraComponent.h"
-#include "Components/SceneCaptureComponent2D.h"
-#include "Engine/TextureRenderTarget2D.h"
 // 데이터 에셋 헤더 추가
 #include "Guest/Data/DataAssets/GCharacterDataAsset.h"
 #include "Guest/GameplayTags/GuestGameplayTags.h"
@@ -69,10 +67,6 @@ AGuestCharacter::AGuestCharacter()
     InteractionComponent = CreateDefaultSubobject<UGInteractionComponent>(TEXT("InteractionComponent"));
     DigicamComponent = CreateDefaultSubobject<UGDigicamComponent>(TEXT("DigicamComponent"));
     CameraComponent = CreateDefaultSubobject<UGCameraComponent>(TEXT("CameraComponent"));
-    PhotoCaptureComponent = CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("PhotoCaptureComponent"));
-    PhotoCaptureComponent->SetupAttachment(CameraComp);
-    PhotoCaptureComponent->bCaptureEveryFrame = false;
-    PhotoCaptureComponent->bCaptureOnMovement = false;
     
     // 연산용 초기값
     TargetZoomLength = 400.0f;
@@ -100,9 +94,13 @@ void AGuestCharacter::BeginPlay()
        CameraComp->SetRelativeLocation(FVector::ZeroVector);
     }
 
-    if (CameraComponent && PhotoCaptureComponent && PhotoRenderTarget)
+    if (CameraComponent)
     {
-        CameraComponent->SetupCapture(PhotoCaptureComponent, PhotoRenderTarget);
+        CameraComponent->OnAimChanged.AddDynamic(this, &AGuestCharacter::HandlePhotoAimChanged);
+        if (CameraComp)
+        {
+            DefaultCameraPitch = CameraComp->GetRelativeRotation().Pitch;
+        }
     }
     
     if (APlayerController* PC = Cast<APlayerController>(GetController()))
@@ -175,19 +173,35 @@ void AGuestCharacter::Tick(float DeltaTime)
     // 점점 줄여서, SpringArm이 지면에 닿아 콜리전 트레이스로 확 당겨지는 것을 미리 방지한다.
     // 위/아래로 당기는 정도가 다른 건(Down 150 / Up 300) 아래는 발밑을 보는 정도라 바짝
     // 당겨도 되지만, 위는 세게 당기면 캐릭터 코앞 풀숲 등에 파묻히기 때문이다.
+    // 카메라를 들면 팔 길이 0(1인칭)을 목표로 삼는다. 휠로 끝까지 당긴 것과 같은 경로를 타므로
+    // 소켓 오프셋·메시 숨김 같은 1인칭 전환 연출이 그대로 따라온다. 휠 줌 값(TargetZoomLength)은
+    // 건드리지 않아서, 카메라를 내리면 원래 거리로 돌아간다.
+    const bool bPhotoAiming = CameraComponent && CameraComponent->IsAiming();
+    if (bPhotoAiming)
+    {
+       // 메뉴·대화·나레이션이 뜨면 카메라를 내린다. 화면에 가려진 채 조준 상태가 남으면 안 된다.
+       const UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this);
+       if (UISubsystem && UISubsystem->IsAnyScreenOpen())
+       {
+          CameraComponent->EndAim();
+       }
+    }
+    const float DesiredZoomLength = bPhotoAiming ? 0.0f : TargetZoomLength;
+    PhotoAimBlend = FMath::FInterpTo(PhotoAimBlend, bPhotoAiming ? 1.0f : 0.0f, DeltaTime, AimBlendSpeed);
+
     const float ControlPitch = FRotator::NormalizeAxis(GetControlRotation().Pitch);
-    float PitchAdjustedTargetLength = TargetZoomLength;
+    float PitchAdjustedTargetLength = DesiredZoomLength;
     if (ControlPitch < 0.0f)
     {
        const float DownAlpha = FMath::GetMappedRangeValueClamped(
           FVector2D(0.0f, MinViewPitch), FVector2D(1.0f, 0.0f), ControlPitch);
-       PitchAdjustedTargetLength = FMath::Lerp(MinArmLengthWhenLookingDown, TargetZoomLength, DownAlpha);
+       PitchAdjustedTargetLength = FMath::Lerp(FMath::Min(MinArmLengthWhenLookingDown, DesiredZoomLength), DesiredZoomLength, DownAlpha);
     }
     else if (ControlPitch > 0.0f)
     {
        const float UpAlpha = FMath::GetMappedRangeValueClamped(
           FVector2D(0.0f, MaxViewPitch), FVector2D(1.0f, 0.0f), ControlPitch);
-       PitchAdjustedTargetLength = FMath::Lerp(MinArmLengthWhenLookingUp, TargetZoomLength, UpAlpha);
+       PitchAdjustedTargetLength = FMath::Lerp(FMath::Min(MinArmLengthWhenLookingUp, DesiredZoomLength), DesiredZoomLength, UpAlpha);
     }
 
     if (!FMath::IsNearlyEqual(SpringArmComp->TargetArmLength, PitchAdjustedTargetLength, 0.1f))
@@ -198,7 +212,7 @@ void AGuestCharacter::Tick(float DeltaTime)
     // FPS 전환 연출(소켓 오프셋/FOV/메시 숨김)은 플레이어가 실제로 의도한 줌 거리(TargetZoomLength) 기준으로
     // 판단하되, TargetZoomLength 자체는 휠 한 번에 ZoomStep만큼 즉시 점프하므로 그대로 쓰면 뚝뚝 끊겨 보임.
     // 부드럽게 뒤따라가는 SmoothedZoomLength를 통해서만 계산.
-    SmoothedZoomLength = FMath::FInterpTo(SmoothedZoomLength, TargetZoomLength, DeltaTime, ZoomSpeed);
+    SmoothedZoomLength = FMath::FInterpTo(SmoothedZoomLength, DesiredZoomLength, DeltaTime, ZoomSpeed);
     float FpsAlpha = FMath::GetMappedRangeValueClamped(FVector2D(0.0f, 450.0f), FVector2D(0.0f, 1.0f), SmoothedZoomLength);
 
     SpringArmComp->SocketOffset.Y = FMath::Lerp(0.0f, 75.0f, FpsAlpha);
@@ -214,6 +228,10 @@ void AGuestCharacter::Tick(float DeltaTime)
     }
 
     float TargetFOV = FMath::Lerp(100.0f, 90.0f, FpsAlpha);
+    if (CameraComponent && PhotoAimBlend > KINDA_SMALL_NUMBER)
+    {
+       TargetFOV = FMath::Lerp(TargetFOV, CameraComponent->GetAimFOV(), PhotoAimBlend);
+    }
     CameraComp->SetFieldOfView(TargetFOV);
 
     if (SmoothedZoomLength < 20.0f)
@@ -261,6 +279,11 @@ void AGuestCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
        if (IA_DigicamToggle)
        {
           GIC->BindAction(IA_DigicamToggle, ETriggerEvent::Started, this, &AGuestCharacter::DigicamToggleAction);
+       }
+
+       if (IA_PhotoAim)
+       {
+          GIC->BindAction(IA_PhotoAim, ETriggerEvent::Started, this, &AGuestCharacter::PhotoAimAction);
        }
 
        if (IA_Zoom)
@@ -327,6 +350,12 @@ void AGuestCharacter::LookAction(const FInputActionValue& Value)
 {
     FVector2D LookAxisVector = Value.Get<FVector2D>();
 
+    // 줌을 당기면 같은 마우스 움직임에 화면이 배율만큼 더 크게 흔들린다. 배율로 나눠 체감을 맞춘다.
+    if (CameraComponent && CameraComponent->IsAiming())
+    {
+       LookAxisVector /= CameraComponent->GetAimZoomFactor();
+    }
+
     if (Controller != nullptr)
     {
        AddControllerYawInput(LookAxisVector.X);
@@ -369,6 +398,12 @@ void AGuestCharacter::DigicamToggleAction(const FInputActionValue& Value)
     UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this);
     if (!UISubsystem || !DigicamComponent) return;
 
+    // 카메라를 든 채 메뉴를 열면 조준 상태가 메뉴 뒤에 남는다 — 먼저 내린다
+    if (CameraComponent)
+    {
+        CameraComponent->EndAim();
+    }
+
     // 디지캠의 아이템 탭은 인벤토리를 디지캠 위에 쌓는다. 그 상태에서 맨 위 화면만 보고 열림 여부를 판단하면
     // 디지캠이 닫혀 있다고 착각해 하나를 더 올리게 되고, 두 화면이 번갈아 드러날 뿐 게임으로 돌아가지 못한다.
     // 디지캠이 스택 어디에든 있으면 "열려 있음"으로 보고 메뉴를 통째로 닫는다.
@@ -385,10 +420,74 @@ void AGuestCharacter::DigicamToggleAction(const FInputActionValue& Value)
 }
 #pragma endregion
 
+void AGuestCharacter::PhotoAimAction(const FInputActionValue& Value)
+{
+    if (!CameraComponent) return;
+
+    if (CameraComponent->IsAiming())
+    {
+        CameraComponent->EndAim();
+        return;
+    }
+
+    // 같은 키(우클릭)가 배치 취소도 맡는다. 배치 중에는 그쪽이 우선이다.
+    if (ItemPlacementComponent && ItemPlacementComponent->IsPlacementActive()) return;
+
+    // 메뉴가 떠 있어도 게임 입력은 들어온다 — 화면이 열려 있을 때는 들지 않는다
+    const UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this);
+    if (UISubsystem && UISubsystem->IsAnyScreenOpen()) return;
+
+    CameraComponent->BeginAim();
+}
+
+void AGuestCharacter::HandlePhotoAimChanged(bool bAiming)
+{
+    // 카메라를 들면 몸이 시선을 따라 돈다. 평상시처럼 이동 방향으로 몸을 돌리면
+    // 옆걸음으로 구도를 잡을 때마다 화면이 돌아가 버린다.
+    if (bAiming)
+    {
+        bIsFreeLooking = false;
+    }
+    bUseControllerRotationYaw = bAiming;
+    GetCharacterMovement()->bOrientRotationToMovement = !bAiming;
+
+    // 1인칭에서는 조종 방향이 곧 렌즈 방향이어야 한다. 3인칭용으로 숙여 둔 각도를 펴되,
+    // 그만큼 조종 피치를 옮겨서 화면이 덜컥 들리지 않게 한다 (내릴 때는 반대로).
+    if (CameraComp && !FMath::IsNearlyZero(DefaultCameraPitch))
+    {
+        CameraComp->SetRelativeRotation(FRotator(bAiming ? 0.0f : DefaultCameraPitch, 0.0f, 0.0f));
+
+        if (Controller)
+        {
+            FRotator ControlRot = Controller->GetControlRotation();
+            const float Shift = bAiming ? DefaultCameraPitch : -DefaultCameraPitch;
+            ControlRot.Pitch = FMath::Clamp(FRotator::NormalizeAxis(ControlRot.Pitch) + Shift, GetMinViewPitch(), GetMaxViewPitch());
+            Controller->SetControlRotation(ControlRot);
+        }
+    }
+}
+
+float AGuestCharacter::GetMinViewPitch() const
+{
+    return (CameraComponent && CameraComponent->IsAiming()) ? AimMinViewPitch : MinViewPitch;
+}
+
+float AGuestCharacter::GetMaxViewPitch() const
+{
+    return (CameraComponent && CameraComponent->IsAiming()) ? AimMaxViewPitch : MaxViewPitch;
+}
+
 #pragma region Zoom, FreeLook
 void AGuestCharacter::ZoomAction(const FInputActionValue& Value)
 {
    float ZoomInput = Value.Get<float>();
+
+   // 카메라를 든 동안 휠은 렌즈 줌이다
+   if (CameraComponent && CameraComponent->IsAiming())
+   {
+      CameraComponent->AdjustAimZoom(ZoomInput);
+      return;
+   }
     
    if (CharacterData)
    {
@@ -399,6 +498,9 @@ void AGuestCharacter::ZoomAction(const FInputActionValue& Value)
 
 void AGuestCharacter::FreeLookStart(const FInputActionValue& Value)
 {
+    // 카메라를 든 동안에는 시선이 곧 조준이라 자유 시점이 따로 없다
+    if (CameraComponent && CameraComponent->IsAiming()) return;
+
     bIsFreeLooking = true;
     bUseControllerRotationYaw = false;
     G_LOG(TEXT("자유 시점 시작!")); 
@@ -406,6 +508,7 @@ void AGuestCharacter::FreeLookStart(const FInputActionValue& Value)
 
 void AGuestCharacter::FreeLookEnd(const FInputActionValue& Value)
 {
+    if (!bIsFreeLooking) return;
     bIsFreeLooking = false;
 
     if (Controller != nullptr)
