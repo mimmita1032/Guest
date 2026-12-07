@@ -376,20 +376,16 @@ void AGuestCharacter::DigicamTravelAction(const FInputActionValue& Value)
 
 void AGuestCharacter::DigicamToggleAction(const FInputActionValue& Value)
 {
-    if (UGuestUISubsystem* UISubsystem = GetWorld()->GetGameInstance()->GetSubsystem<UGuestUISubsystem>())
+    UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this);
+    if (!UISubsystem || !DigicamComponent) return;
+
+    if (UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam))
     {
-        if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam))
-        {
-            UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-            DigicamComponent->DeactivateDigicam();
-            G_LOG(TEXT("디지캠 닫기"));
-        }
-        else
-        {
-            UISubsystem->PushWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Digicam);
-            DigicamComponent->ActivateDigicam();
-            G_LOG(TEXT("디지캠 열기"));
-        }
+        DigicamComponent->ActivateDigicam();
+    }
+    else
+    {
+        DigicamComponent->DeactivateDigicam();
     }
 }
 #pragma endregion
@@ -473,62 +469,25 @@ void AGuestCharacter::EndCrouch(const FInputActionValue& Value)
 #pragma region Inventory
 void AGuestCharacter::ToggleInventoryAction(const FInputActionValue& Value)
 {
-   if (UGuestUISubsystem* UISubsystem = GetWorld()->GetGameInstance()->GetSubsystem<UGuestUISubsystem>())
+   if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
    {
-      if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Inventory))
-      {
-         UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-
-         G_LOG(TEXT("캐릭터 입력: 인벤토리 닫기 실행"));
-      }
-      else
-      {
-         UISubsystem->PushWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Inventory);
-
-         G_LOG(TEXT("캐릭터 입력: 인벤토리 열기 실행"));
-      }
+      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_Inventory);
    }
 }
 
 void AGuestCharacter::ToggleSaveBoardAction(const FInputActionValue& Value)
 {
-   if (UGuestUISubsystem* UISubsystem = GetWorld()->GetGameInstance()->GetSubsystem<UGuestUISubsystem>())
+   if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
    {
-      if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard))
-      {
-         UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-         G_LOG(TEXT("캐릭터 입력: 세이브 보드 닫기 실행"));
-         return;
-      }
-
-      if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard))
-      {
-         UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-      }
-
-      UISubsystem->PushWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard);
-      G_LOG(TEXT("캐릭터 입력: 세이브 보드 열기 실행"));
+      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard, GuestGameplayTags::TAG_Widget_LoadBoard);
    }
 }
 
 void AGuestCharacter::ToggleLoadBoardAction(const FInputActionValue& Value)
 {
-   if (UGuestUISubsystem* UISubsystem = GetWorld()->GetGameInstance()->GetSubsystem<UGuestUISubsystem>())
+   if (UGuestUISubsystem* UISubsystem = UGuestUISubsystem::Get(this))
    {
-      if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard))
-      {
-         UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-         G_LOG(TEXT("캐릭터 입력: 로드 보드 닫기 실행"));
-         return;
-      }
-
-      if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard))
-      {
-         UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-      }
-
-      UISubsystem->PushWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard);
-      G_LOG(TEXT("캐릭터 입력: 로드 보드 열기 실행"));
+      UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard, GuestGameplayTags::TAG_Widget_SaveBoard);
    }
 }
 

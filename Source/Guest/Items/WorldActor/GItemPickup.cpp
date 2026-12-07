@@ -44,13 +44,7 @@ void AGItemPickup::Interact_Implementation(AActor* Interactor)
 	G_LOG(TEXT("[%s] 아이템을 획득했습니다."), *ItemDefinition->GetName());
 
 	// 퀘스트 서브시스템에 획득 알림 (인벤토리 성공 후에만)
-	if (UGameInstance* GI = UGameplayStatics::GetGameInstance(this))
-	{
-		if (UGQuestSubsystem* QuestSys = GI->GetSubsystem<UGQuestSubsystem>())
-		{
-			QuestSys->OnObjectiveUpdated.Broadcast(ItemDefinition->ItemID, Quantity);
-		}
-	}
+	UGQuestSubsystem::ReportObjective(this, ItemDefinition->ItemID, Quantity);
 
 	Destroy();
 }

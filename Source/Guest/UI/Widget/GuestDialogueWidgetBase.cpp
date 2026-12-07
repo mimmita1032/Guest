@@ -66,16 +66,7 @@ void UGuestDialogueWidgetBase::ShowCurrentNode()
 		}
 	}
 
-	if (!Node->TalkObjectiveID.IsNone())
-	{
-		if (UGameInstance* GI = GetGameInstance())
-		{
-			if (UGQuestSubsystem* QuestSys = GI->GetSubsystem<UGQuestSubsystem>())
-			{
-				QuestSys->OnObjectiveUpdated.Broadcast(Node->TalkObjectiveID, 1);
-			}
-		}
-	}
+	UGQuestSubsystem::ReportObjective(this, Node->TalkObjectiveID);
 
 	if (Node->Choices.Num() > 0)
 	{

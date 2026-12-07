@@ -26,7 +26,7 @@ void AGuestNPCBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (UGQuestSubsystem* QuestSys = GetGameInstance()->GetSubsystem<UGQuestSubsystem>())
+	if (UGQuestSubsystem* QuestSys = UGQuestSubsystem::Get(this))
 	{
 		QuestSys->OnQuestListChanged.AddDynamic(this, &AGuestNPCBase::HandleQuestListChanged);
 	}
@@ -35,7 +35,8 @@ void AGuestNPCBase::BeginPlay()
 	if (!ScheduleDataAsset) return;
 
 	// GSpacetimeSubsystem의 OnTimeChanged 이벤트에 바인딩
-	if (UGSpacetimeSubsystem* Spacetime = GetGameInstance()->GetSubsystem<UGSpacetimeSubsystem>())
+	UGameInstance* GameInstance = GetGameInstance();
+	if (UGSpacetimeSubsystem* Spacetime = GameInstance ? GameInstance->GetSubsystem<UGSpacetimeSubsystem>() : nullptr)
 	{
 		Spacetime->OnTimeChanged.AddDynamic(this, &AGuestNPCBase::HandleTimeChanged);
 
@@ -52,7 +53,7 @@ void AGuestNPCBase::Interact_Implementation(AActor* Interactor)
 {
 	if (!DialogueAsset) return;
 
-	UGuestUISubsystem* UISys = GetGameInstance()->GetSubsystem<UGuestUISubsystem>();
+	UGuestUISubsystem* UISys = UGuestUISubsystem::Get(this);
 	if (!UISys) return;
 
 	UISys->OpenNPCDialogue(DialogueAsset);
@@ -70,14 +71,7 @@ void AGuestNPCBase::HandleQuestListChanged()
 
 void AGuestNPCBase::ApplyStoryProgressVisibility()
 {
-	// 0이면 게이팅 없음 — 항상 등장 상태 유지
-	if (RequiredStoryProgress <= 0) return;
-
-	const UGQuestSubsystem* QuestSys = GetGameInstance()->GetSubsystem<UGQuestSubsystem>();
-	const bool bUnlocked = QuestSys && QuestSys->GetStoryProgress() >= RequiredStoryProgress;
-
-	SetActorHiddenInGame(!bUnlocked);
-	SetActorEnableCollision(bUnlocked);
+	UGQuestSubsystem::ApplyStoryGate(this, RequiredStoryProgress);
 }
 
 void AGuestNPCBase::ApplySchedule(float CurrentHour)

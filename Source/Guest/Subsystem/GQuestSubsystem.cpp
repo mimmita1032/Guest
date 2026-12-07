@@ -5,6 +5,34 @@
 #include "Guest/Data/DataAssets/GNarrationDataAsset.h"
 #include "../Save/GuestSaveGame.h"
 
+UGQuestSubsystem* UGQuestSubsystem::Get(const UObject* WorldContextObject)
+{
+	const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
+	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+	return GameInstance ? GameInstance->GetSubsystem<UGQuestSubsystem>() : nullptr;
+}
+
+void UGQuestSubsystem::ApplyStoryGate(AActor* Actor, int32 RequiredStoryProgress)
+{
+	if (!Actor || RequiredStoryProgress <= 0) return;
+
+	const UGQuestSubsystem* QuestSys = Get(Actor);
+	const bool bUnlocked = QuestSys && QuestSys->GetStoryProgress() >= RequiredStoryProgress;
+
+	Actor->SetActorHiddenInGame(!bUnlocked);
+	Actor->SetActorEnableCollision(bUnlocked);
+}
+
+void UGQuestSubsystem::ReportObjective(const UObject* WorldContextObject, FName TargetID, int32 Amount)
+{
+	if (TargetID.IsNone()) return;
+
+	if (UGQuestSubsystem* QuestSys = Get(WorldContextObject))
+	{
+		QuestSys->OnObjectiveUpdated.Broadcast(TargetID, Amount);
+	}
+}
+
 void UGQuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
