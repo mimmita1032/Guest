@@ -15,7 +15,7 @@ class GUEST_API UGQuestHeaderEntryWidget : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	void Setup(const FString& InQuestName, const FString& InDescription);
+	void Setup(const FText& InQuestName, const FText& InDescription);
 
 protected:
 	UPROPERTY(meta = (BindWidget))

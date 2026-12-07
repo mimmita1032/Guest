@@ -17,10 +17,10 @@ struct FGuestCharacterBaseStats : public FTableRowBase
 	TSubclassOf<AActor> Class;
 
 	UPROPERTY(EditAnywhere)
-	float Health;
+	float Health = 0.f;
 
 	UPROPERTY(EditAnywhere)
-	float Battery;
+	float Battery = 0.f;
 
 	// 잔상(AfterImage) Enemy 전용. 0이면 정화 시스템 미사용.
 	UPROPERTY(EditAnywhere)

@@ -31,7 +31,7 @@ void ABarCustomerNPC::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (UGQuestSubsystem* QuestSys = GetGameInstance()->GetSubsystem<UGQuestSubsystem>())
+	if (UGQuestSubsystem* QuestSys = UGQuestSubsystem::Get(this))
 	{
 		QuestSys->OnQuestListChanged.AddDynamic(this, &ABarCustomerNPC::HandleQuestListChanged);
 	}
@@ -45,14 +45,7 @@ void ABarCustomerNPC::HandleQuestListChanged()
 
 void ABarCustomerNPC::ApplyStoryProgressVisibility()
 {
-	// 0이면 게이팅 없음 — 항상 등장 상태 유지
-	if (RequiredStoryProgress <= 0) return;
-
-	const UGQuestSubsystem* QuestSys = GetGameInstance()->GetSubsystem<UGQuestSubsystem>();
-	const bool bUnlocked = QuestSys && QuestSys->GetStoryProgress() >= RequiredStoryProgress;
-
-	SetActorHiddenInGame(!bUnlocked);
-	SetActorEnableCollision(bUnlocked);
+	UGQuestSubsystem::ApplyStoryGate(this, RequiredStoryProgress);
 }
 
 void ABarCustomerNPC::OnTriggerBeginOverlap(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,
@@ -73,7 +66,7 @@ void ABarCustomerNPC::Interact_Implementation(AActor* Interactor)
 	if (!DialogueAsset) return;
 	if (bIsDialogueActive) return;
 
-	UGuestUISubsystem* UISys = GetGameInstance()->GetSubsystem<UGuestUISubsystem>();
+	UGuestUISubsystem* UISys = UGuestUISubsystem::Get(this);
 	if (!UISys) return;
 
 	UISys->OpenNPCDialogue(DialogueAsset);
@@ -81,7 +74,7 @@ void ABarCustomerNPC::Interact_Implementation(AActor* Interactor)
 
 FText ABarCustomerNPC::GetInteractText_Implementation() const
 {
-	return FText::FromString(TEXT("대화하기"));
+	return NSLOCTEXT("GuestInteract", "Talk", "대화하기");
 }
 
 void ABarCustomerNPC::StartBarDialogue()

@@ -68,6 +68,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Inventory Settings")
 	int32 Rows = 5;
 
+	// 퀵슬롯 칸 수. HUD·저장이 같은 값을 보도록 한곳에 둔다
+	static constexpr int32 NumQuickSlots = 4;
+
 	// 드롭 시 스폰할 픽업 액터 클래스 (미설정 시 AGItemPickup 기본 클래스 사용)
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory|Drop")
 	TSubclassOf<AGItemPickup> DropPickupClass;
@@ -206,6 +209,16 @@ private:
 	void NotifyInventoryChanged();
 	
 	void ClearInventory();
+
+	// 장비 슬롯·퀵슬롯에서 이 아이템을 내린다 (그리드 점유는 건드리지 않는다)
+	void DetachFromSlots(FInventoryItemHandle Handle);
+
+	// 새 핸들과 인스턴스를 만든다. 어디에 둘지는 호출한 쪽이 정한다
+	UGItemInstance* CreateInstance(const UGItemDefinition* ItemDef, const FInstancedStruct& InstanceData,
+		FInventoryItemHandle& OutHandle);
+
+	// 설계도가 정한 그리드 크기 (조각이 없으면 1x1)
+	static FIntPoint GetDefaultItemSize(const UGItemInstance* Instance);
 
 	// 지정 좌표에 인스턴스를 만들어 배치 (세이브 복원용). InstanceData가 유효하면 함께 주입한다
 	bool PlaceItemAt(const UGItemDefinition* ItemDef, FIntPoint TopLeft, FIntPoint Size,

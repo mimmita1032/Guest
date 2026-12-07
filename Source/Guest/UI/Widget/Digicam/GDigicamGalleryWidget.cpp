@@ -76,7 +76,7 @@ void UGDigicamGalleryWidget::ShowPhotoDetail(const FPhotoData& Photo)
 		IMG_SelectedPhoto->SetBrushFromTexture(Photo.Snapshot);
 	}
 
-	TXT_SelectedYear->SetText(FText::AsNumber(Photo.InGameYear));
+	TXT_SelectedYear->SetText(FSpacetimeData::FormatYear(Photo.InGameYear));
 	TXT_SelectedPlaceName->SetText(Photo.PlaceName);
 	TXT_SelectedDate->SetText(Photo.StoryDate);
 }

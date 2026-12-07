@@ -42,8 +42,26 @@ void AGSpacetimeSun::BeginPlay()
 	}
 }
 
+#if WITH_EDITOR
+void AGSpacetimeSun::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+
+	// 게임 시간이 없는 에디터에서는 고정 시각일 때만 미리 보여 준다
+	if (bUseFixedHour)
+	{
+		OnTimeUpdated(FixedHour);
+	}
+}
+#endif
+
 void AGSpacetimeSun::OnTimeUpdated(float CurrentHour)
 {
+	if (bUseFixedHour)
+	{
+		CurrentHour = FixedHour;
+	}
+
 	// 언리얼의 Pitch(Y축 회전) 기준:
 	// -90 = 직각으로 내려쬠 (정오, 12시)
 	// 0 = 지평선 (일출 6시)
@@ -53,8 +71,8 @@ void AGSpacetimeSun::OnTimeUpdated(float CurrentHour)
 #pragma region SunRotation
 	// 24시간을 360도로 변환하는 선형 보간
 	float CalculatedPitch = (CurrentHour / 24.0f) * -360.0f + 90.0f;
-	// 계산된 Pitch 값으로 새로운 회전값 생성 (Yaw와 Roll은 0으로 고정)
-	FRotator NewRotation = FRotator(CalculatedPitch, 0.0f, 0.0f);
+	// 방위는 레벨이 정한 SunYaw를 쓴다
+	FRotator NewRotation = FRotator(CalculatedPitch, SunYaw, 0.0f);
 	// 라이트 컴포넌트에 새로운 회전값 적용
 	SunLight->SetWorldRotation(NewRotation);
 #pragma endregion
@@ -64,7 +82,7 @@ void AGSpacetimeSun::OnTimeUpdated(float CurrentHour)
 	{
 		// 커브에서 현재 시간(CurrentHour)에 해당하는 밝기 값을 가져오게
 		float NewSunIntensity = SunIntensityCurve->GetFloatValue(CurrentHour);
-		SunLight->SetIntensity(NewSunIntensity);
+		SunLight->SetIntensity(NewSunIntensity * SunIntensityScale);
 	}
 #pragma endregion // CurveApplication
 
@@ -73,7 +91,7 @@ void AGSpacetimeSun::OnTimeUpdated(float CurrentHour)
 	{
 		// 태양의 고도(Pitch)에 180도 더함
 		float MoonPitch = CalculatedPitch + 180.0f;
-		FRotator MoonRotation = FRotator(MoonPitch, 0.0f, 0.0f);
+		FRotator MoonRotation = FRotator(MoonPitch, SunYaw, 0.0f);
 		MoonLight->SetWorldRotation(MoonRotation);
 
 		if (MoonIntensityCurve)

@@ -35,6 +35,22 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Quest")
 	FOnQuestObjectiveUpdated OnObjectiveUpdated;
 
+	/** 월드에 속한 아무 객체에서나 퀘스트 서브시스템을 얻는다. 게임 인스턴스가 없으면 nullptr */
+	static UGQuestSubsystem* Get(const UObject* WorldContextObject);
+
+	/**
+	 * 목표 진행을 알린다 (줍기·배치·도착·촬영·대화 등). 서브시스템을 찾지 못하면 아무 일도 하지 않는다.
+	 * 게임 코드는 OnObjectiveUpdated를 직접 Broadcast하지 말고 이 함수를 쓴다.
+	 */
+	/**
+	 * 스토리 진행도가 RequiredStoryProgress에 못 미치면 액터를 숨기고 충돌을 끈다. 0 이하면 게이팅 없음.
+	 * 진행도에 따라 등장하는 NPC·소품이 같은 규칙을 쓰도록 여기 하나에 둔다.
+	 */
+	static void ApplyStoryGate(AActor* Actor, int32 RequiredStoryProgress);
+
+	UFUNCTION(BlueprintCallable, Category = "Quest", meta = (WorldContext = "WorldContextObject"))
+	static void ReportObjective(const UObject* WorldContextObject, FName TargetID, int32 Amount = 1);
+
 	// 퀘스트 상태 변경 시 Broadcast (수락/완료/목표 진행) → UI 트래커용
 	UPROPERTY(BlueprintAssignable, Category = "Quest")
 	FOnQuestListChanged OnQuestListChanged;

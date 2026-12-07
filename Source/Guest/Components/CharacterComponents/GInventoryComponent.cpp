@@ -65,8 +65,8 @@ void UGInventoryComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 퀵슬롯 4칸 초기화 (Invalid Handle로 채움)
-	QuickSlots.Init(FInventoryItemHandle(), 4);
+	// 퀵슬롯 초기화 (Invalid Handle로 채움)
+	QuickSlots.Init(FInventoryItemHandle(), NumQuickSlots);
 
 	UE_LOG(LogGSystem, Log, TEXT("인벤토리 초기화: %d x %d (%d 슬롯)"), Columns, Rows, Columns * Rows);
 }
@@ -82,18 +82,9 @@ FInventoryItemHandle UGInventoryComponent::GrantItemWithData(const UGItemDefinit
 {
 	if (!ItemDef) return FInventoryItemHandle();
 
-	const FInventoryItemHandle Handle = FInventoryItemHandle::CreateHandle();
-	UGItemInstance* Instance = NewObject<UGItemInstance>(this);
-	Instance->InitInstance(Handle, ItemDef);
-
-	// 빈 구조체면 내부에서 "데이터 없음"으로 처리되므로 분기 없이 넘긴다
-	Instance->SetInstanceData(InstanceData);
-
-	FIntPoint ItemSize(1, 1);
-	if (const UGItemFragmentInventory* InvFrag = Instance->FindFragmentByClass<UGItemFragmentInventory>())
-	{
-		ItemSize = InvFrag->GridSize;
-	}
+	FInventoryItemHandle Handle;
+	UGItemInstance* Instance = CreateInstance(ItemDef, InstanceData, Handle);
+	const FIntPoint ItemSize = GetDefaultItemSize(Instance);
 
 	if (!AutoPlace(Handle, ItemSize))
 	{
@@ -170,25 +161,8 @@ bool UGInventoryComponent::MoveItem(FInventoryItemHandle Handle, int32 TargetX, 
 		return false;
 	}
     
-	// 만약 장착된(Equipped) 아이템이었다면 장비 슬롯에서 제거
-	for (auto It = EquipmentSlots.CreateIterator(); It; ++It)
-	{
-		if (It.Value() == Handle)
-		{
-			It.RemoveCurrent();
-			break;
-		}
-	}
-
-	// ★ 만약 퀵슬롯에 등록되어 있던 아이템이었다면 퀵슬롯 참조 해제
-	for (int32 i = 0; i < QuickSlots.Num(); ++i)
-	{
-		if (QuickSlots[i] == Handle)
-		{
-			QuickSlots[i] = FInventoryItemHandle(); 
-		}
-	}
-    
+	// 장착돼 있었거나 퀵슬롯에 올라 있었다면 거기서 내려온다
+	DetachFromSlots(Handle);
 	ClearSlotsForHandle(Handle);
 	OccupySlots(Handle, ItemSize, TargetX, TargetY);
 
@@ -201,25 +175,7 @@ bool UGInventoryComponent::RemoveItem(FInventoryItemHandle Handle)
 {
 	if (!InventoryMap.Contains(Handle)) return false;
 
-	// 장비 슬롯에서 제거
-	for (auto It = EquipmentSlots.CreateIterator(); It; ++It)
-	{
-		if (It.Value() == Handle)
-		{
-			It.RemoveCurrent();
-			break;
-		}
-	}
-
-	// 퀵슬롯에서 참조 해제
-	for (int32 i = 0; i < QuickSlots.Num(); ++i)
-	{
-		if (QuickSlots[i] == Handle)
-		{
-			QuickSlots[i] = FInventoryItemHandle();
-		}
-	}
-
+	DetachFromSlots(Handle);
 	ClearSlotsForHandle(Handle);
 	InventoryMap.Remove(Handle);
 
@@ -325,17 +281,8 @@ bool UGInventoryComponent::EquipItem(FInventoryItemHandle Handle, EEquipSlot Slo
 		if (!UnequipItem(Slot)) return false; 
 	}
 
-	// 만약 장착하려는 아이템이 퀵슬롯에 등록되어 있던 거라면 퀵슬롯 비우기
-	for (int32 i = 0; i < QuickSlots.Num(); ++i)
-	{
-		if (QuickSlots[i] == Handle)
-		{
-			QuickSlots[i] = FInventoryItemHandle();
-			break;
-		}
-	}
-
-	// 그리드에서 아이템 점유 해제
+	// 퀵슬롯에 올라 있었다면 내리고, 그리드 점유도 해제
+	DetachFromSlots(Handle);
 	ClearSlotsForHandle(Handle);
     
 	EquipmentSlots.Add(Slot, Handle);
@@ -396,30 +343,11 @@ bool UGInventoryComponent::AssignQuickSlot(FInventoryItemHandle Handle, int32 Sl
 	if (!InventoryMap.Contains(Handle)) return false;
 	if (!QuickSlots.IsValidIndex(SlotIndex)) return false;
 
-	// 1. 만약 이 아이템이 이미 다른 퀵슬롯에 들어가 있던 거라면, 그 자리 비우기
-	for (int32 i = 0; i < QuickSlots.Num(); ++i)
-	{
-		if (QuickSlots[i] == Handle)
-		{
-			QuickSlots[i] = FInventoryItemHandle(); // 빈 핸들 대입으로 초기화
-			break;
-		}
-	}
-
-	// 2. 만약 이 아이템이 장비 슬롯(EquipmentSlots)에 장착되어 있던 거라면 장비 해제
-	for (auto It = EquipmentSlots.CreateIterator(); It; ++It)
-	{
-		if (It.Value() == Handle)
-		{
-			It.RemoveCurrent();
-			break;
-		}
-	}
-
-	// 3. 인벤토리 그리드(GridEntries)에 있던 아이템이라면 그리드 점유 해제
+	// 다른 퀵슬롯·장비 슬롯·그리드 어디에 있었든 먼저 내린다
+	DetachFromSlots(Handle);
 	ClearSlotsForHandle(Handle);
 
-	// 4. 새로운 퀵슬롯 인덱스에 등록
+	// 새로운 퀵슬롯 인덱스에 등록
 	QuickSlots[SlotIndex] = Handle;
 
 	NotifyInventoryChanged();
@@ -522,17 +450,53 @@ FIntPoint UGInventoryComponent::GetItemSize(FInventoryItemHandle Handle) const
 	const FInventoryGridEntry* Entry = GridEntries.Find(Handle);
 	if (Entry) return Entry->Size;
 
-	// Grid에 없다면 (장비창) Fragment를 긁어오기
+	// Grid에 없다면 (장비창·퀵슬롯) 설계도의 기본 크기
 	const TObjectPtr<UGItemInstance>* Found = InventoryMap.Find(Handle);
-	if (Found && *Found)
+	return GetDefaultItemSize(Found ? Found->Get() : nullptr);
+}
+
+FIntPoint UGInventoryComponent::GetDefaultItemSize(const UGItemInstance* Instance)
+{
+	if (Instance)
 	{
-		if (const UGItemFragmentInventory* InvFrag = (*Found)->FindFragmentByClass<UGItemFragmentInventory>())
+		if (const UGItemFragmentInventory* InvFrag = Instance->FindFragmentByClass<UGItemFragmentInventory>())
 		{
 			return InvFrag->GridSize;
 		}
 	}
-
 	return FIntPoint(1, 1);
+}
+
+void UGInventoryComponent::DetachFromSlots(FInventoryItemHandle Handle)
+{
+	for (auto It = EquipmentSlots.CreateIterator(); It; ++It)
+	{
+		if (It.Value() == Handle)
+		{
+			It.RemoveCurrent();
+			break;
+		}
+	}
+
+	for (FInventoryItemHandle& QuickSlot : QuickSlots)
+	{
+		if (QuickSlot == Handle)
+		{
+			QuickSlot = FInventoryItemHandle();
+		}
+	}
+}
+
+UGItemInstance* UGInventoryComponent::CreateInstance(const UGItemDefinition* ItemDef, const FInstancedStruct& InstanceData,
+	FInventoryItemHandle& OutHandle)
+{
+	OutHandle = FInventoryItemHandle::CreateHandle();
+	UGItemInstance* Instance = NewObject<UGItemInstance>(this);
+	Instance->InitInstance(OutHandle, ItemDef);
+
+	// 빈 구조체면 내부에서 "데이터 없음"으로 처리되므로 분기 없이 넘긴다
+	Instance->SetInstanceData(InstanceData);
+	return Instance;
 }
 
 void UGInventoryComponent::NotifyInventoryChanged()
@@ -559,15 +523,15 @@ void UGInventoryComponent::ExportInventorySaveData(TArray<FGuestSavedInventoryEn
 		const UGItemDefinition* ItemDef = Instance->GetItemDef();
 		if (!ItemDef || ItemDef->ItemID.IsNone()) continue;
 		
-		const FIntPoint TopLeft = GetItemPosition(Handle);
-		
-		// 추후 Save 구조체에 장착 상태나 퀵슬롯 저장 여부도 확장해야 완벽하게 복구됨. 
-		// (현재는 Grid 위에 있는 아이템만 저장)
-		if (TopLeft.X < 0 || TopLeft.Y < 0) continue;
-		
 		FGuestSavedInventoryEntry Entry;
 		Entry.ItemID       = ItemDef->ItemID;
-		Entry.TopLeft      = TopLeft;
+		// 장착·퀵슬롯 아이템은 그리드에 없어 (-1,-1)로 나간다 — 대신 아래 슬롯 정보로 복원한다
+		Entry.TopLeft      = GetItemPosition(Handle);
+		if (const EEquipSlot* EquippedAt = EquipmentSlots.FindKey(Handle))
+		{
+			Entry.EquipSlot = static_cast<uint8>(*EquippedAt);
+		}
+		Entry.QuickSlotIndex = QuickSlots.IndexOfByKey(Handle);
 		Entry.Size         = GetItemSize(Handle);
 		Entry.Quantity     = 1;  // 스택 없으면 항상 1
 		Entry.InstanceData = Instance->GetInstanceDataStruct();  // 없으면 빈 구조체
@@ -582,7 +546,7 @@ void UGInventoryComponent::ClearInventory()
 	GridEntries.Empty();
 	InventoryMap.Empty();
 	EquipmentSlots.Empty();
-	QuickSlots.Init(FInventoryItemHandle(), 4);
+	QuickSlots.Init(FInventoryItemHandle(), NumQuickSlots);
 }
 
 //그리드 좌표에 아이템을 배치하는 함수.
@@ -593,10 +557,8 @@ bool UGInventoryComponent::PlaceItemAt(const UGItemDefinition* ItemDef, FIntPoin
 	if (Size.X <= 0 || Size.Y <= 0) return false;
 	if (!CanPlaceAt(Size, TopLeft.X, TopLeft.Y, FInventoryItemHandle())) return false;
 	
-	const FInventoryItemHandle Handle = FInventoryItemHandle::CreateHandle();
-	UGItemInstance* Instance = NewObject<UGItemInstance>(this);
-	Instance->InitInstance(Handle, ItemDef);
-	Instance->SetInstanceData(InstanceData);
+	FInventoryItemHandle Handle;
+	UGItemInstance* Instance = CreateInstance(ItemDef, InstanceData, Handle);
 
 	OccupySlots(Handle, Size, TopLeft.X, TopLeft.Y);
 	InventoryMap.Add(Handle, Instance);
@@ -611,7 +573,6 @@ void UGInventoryComponent::ImportInventorySaveData(const TArray<FGuestSavedInven
 	for (const FGuestSavedInventoryEntry& Entry : InEntries)
 	{
 		if (Entry.ItemID.IsNone()) continue;
-		if (Entry.TopLeft.X < 0 || Entry.TopLeft.Y < 0) continue;
 		if (Entry.Size.X <= 0 || Entry.Size.Y <= 0) continue;
 		
 		const UGItemDefinition* ItemDef = FindItemDefinitionByItemID(Entry.ItemID);
@@ -620,6 +581,28 @@ void UGInventoryComponent::ImportInventorySaveData(const TArray<FGuestSavedInven
 			G_WARN(TEXT("ImportInventory 스킵: ItemID [%s] 없음"), *Entry.ItemID.ToString());
 			continue;
 		}
+
+		// 장착·퀵슬롯에 있던 아이템은 그리드를 거치지 않고 그 슬롯으로 바로 돌아간다
+		const EEquipSlot SavedEquipSlot = static_cast<EEquipSlot>(Entry.EquipSlot);
+		const bool bWasEquipped = SavedEquipSlot != EEquipSlot::None;
+		const bool bWasInQuickSlot = QuickSlots.IsValidIndex(Entry.QuickSlotIndex);
+		if (bWasEquipped || bWasInQuickSlot)
+		{
+			FInventoryItemHandle Handle;
+			UGItemInstance* Instance = CreateInstance(ItemDef, Entry.InstanceData, Handle);
+			InventoryMap.Add(Handle, Instance);
+			if (bWasEquipped)
+			{
+				EquipmentSlots.Add(SavedEquipSlot, Handle);
+			}
+			else
+			{
+				QuickSlots[Entry.QuickSlotIndex] = Handle;
+			}
+			continue;
+		}
+
+		if (Entry.TopLeft.X < 0 || Entry.TopLeft.Y < 0) continue;
 		if (!PlaceItemAt(ItemDef, Entry.TopLeft, Entry.Size, Entry.InstanceData))
 		{
 			G_WARN(TEXT("ImportInventory 스킵: [%s] (%d,%d) 배치 실패"),

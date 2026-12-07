@@ -131,13 +131,7 @@ void AGItemPlacementPoint::Interact_Implementation(AActor* Interactor)
 
 	G_LOG(TEXT("[%s]를 배치했습니다."), *RequiredItem->ItemID.ToString());
 
-	if (UGameInstance* GI = UGameplayStatics::GetGameInstance(this))
-	{
-		if (UGQuestSubsystem* QuestSys = GI->GetSubsystem<UGQuestSubsystem>())
-		{
-			QuestSys->OnObjectiveUpdated.Broadcast(RequiredItem->ItemID, 1);
-		}
-	}
+	UGQuestSubsystem::ReportObjective(this, RequiredItem->ItemID);
 }
 
 FText AGItemPlacementPoint::GetInteractText_Implementation() const

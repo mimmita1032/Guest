@@ -116,6 +116,30 @@ bool UGuestUISubsystem::IsWidgetActive(FGameplayTag StackTag, FGameplayTag Widge
     return WidgetClass && ActiveWidget->IsA(WidgetClass);
 }
 
+bool UGuestUISubsystem::ToggleWidget(FGameplayTag StackTag, FGameplayTag WidgetTag, FGameplayTag ReplaceWidgetTag)
+{
+    if (IsWidgetActive(StackTag, WidgetTag))
+    {
+        PopWidget(StackTag);
+        return false;
+    }
+
+    if (ReplaceWidgetTag.IsValid() && IsWidgetActive(StackTag, ReplaceWidgetTag))
+    {
+        PopWidget(StackTag);
+    }
+
+    PushWidget(StackTag, WidgetTag);
+    return true;
+}
+
+UGuestUISubsystem* UGuestUISubsystem::Get(const UObject* WorldContextObject)
+{
+    const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
+    const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+    return GameInstance ? GameInstance->GetSubsystem<UGuestUISubsystem>() : nullptr;
+}
+
 // ─────────────────────────────────────────────────────────
 // 3. 입력 Config 등록
 // ─────────────────────────────────────────────────────────

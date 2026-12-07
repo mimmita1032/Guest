@@ -5,11 +5,39 @@
 #include "Guest/Data/DataAssets/GNarrationDataAsset.h"
 #include "../Save/GuestSaveGame.h"
 
+UGQuestSubsystem* UGQuestSubsystem::Get(const UObject* WorldContextObject)
+{
+	const UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
+	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+	return GameInstance ? GameInstance->GetSubsystem<UGQuestSubsystem>() : nullptr;
+}
+
+void UGQuestSubsystem::ApplyStoryGate(AActor* Actor, int32 RequiredStoryProgress)
+{
+	if (!Actor || RequiredStoryProgress <= 0) return;
+
+	const UGQuestSubsystem* QuestSys = Get(Actor);
+	const bool bUnlocked = QuestSys && QuestSys->GetStoryProgress() >= RequiredStoryProgress;
+
+	Actor->SetActorHiddenInGame(!bUnlocked);
+	Actor->SetActorEnableCollision(bUnlocked);
+}
+
+void UGQuestSubsystem::ReportObjective(const UObject* WorldContextObject, FName TargetID, int32 Amount)
+{
+	if (TargetID.IsNone()) return;
+
+	if (UGQuestSubsystem* QuestSys = Get(WorldContextObject))
+	{
+		QuestSys->OnObjectiveUpdated.Broadcast(TargetID, Amount);
+	}
+}
+
 void UGQuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	QuestDataTable = Cast<UDataTable>(StaticLoadObject(UDataTable::StaticClass(), nullptr, TEXT("/Game/Data/Quest/DT_QuestData")));
+	QuestDataTable = Cast<UDataTable>(StaticLoadObject(UDataTable::StaticClass(), nullptr, TEXT("/Game/Quest/DT_QuestData")));
 	if (QuestDataTable)
 	{
 		G_LOG(TEXT("퀘스트 데이터 테이블 로드 성공"));
@@ -17,7 +45,7 @@ void UGQuestSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	else
 	{
-		G_ERR(TEXT("퀘스트 데이터 테이블 로드 실패! 경로를 다시 체크: /Game/Data/Quest/DT_QuestData"));
+		G_ERR(TEXT("퀘스트 데이터 테이블 로드 실패! 경로를 다시 체크: /Game/Quest/DT_QuestData"));
 	}
 
 	OnObjectiveUpdated.AddDynamic(this, &UGQuestSubsystem::HandleObjectiveUpdated);
@@ -80,7 +108,7 @@ void UGQuestSubsystem::AcceptQuest(FName QuestID)
 	ActiveQuests.Add(QuestID, RuntimeData);
 
 	G_LOG(TEXT("퀘스트 시스템: [%s] '%s' 수락 완료 (단계 %d개)"),
-		*QuestID.ToString(), *Data->QuestName, Data->Steps.Num());
+		*QuestID.ToString(), *Data->QuestName.ToString(), Data->Steps.Num());
 
 	OnQuestListChanged.Broadcast();
 }
@@ -211,7 +239,7 @@ void UGQuestSubsystem::CompleteQuest(FName QuestID)
 	ActiveQuests.Remove(QuestID);
 	CompletedQuests.Add(QuestID);
 
-	G_LOG(TEXT("퀘스트 시스템: [%s] '%s' 완료!"), *QuestID.ToString(), *Data->QuestName);
+	G_LOG(TEXT("퀘스트 시스템: [%s] '%s' 완료!"), *QuestID.ToString(), *Data->QuestName.ToString());
 
 	// TODO: RewardItemID 기반 보상 아이템 인벤토리에 지급
 	if (!Data->RewardItemID.IsNone())

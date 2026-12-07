@@ -23,12 +23,6 @@ void AGQuestReachTrigger::BeginPlay()
 		return;
 	}
 
-	if (UGameInstance* GI = UGameplayStatics::GetGameInstance(this))
-	{
-		if (UGQuestSubsystem* QuestSys = GI->GetSubsystem<UGQuestSubsystem>())
-		{
-			G_LOG(TEXT("GQuestReachTrigger: [%s] 도착 목표 갱신"), *TargetID.ToString());
-			QuestSys->OnObjectiveUpdated.Broadcast(TargetID, 1);
-		}
-	}
+	G_LOG(TEXT("GQuestReachTrigger: [%s] 도착 목표 갱신"), *TargetID.ToString());
+	UGQuestSubsystem::ReportObjective(this, TargetID);
 }

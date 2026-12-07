@@ -53,6 +53,16 @@ public:
 	/** 위젯이 NativeOnDeactivated에서 직접 호출해 입력 모드를 복구한다. */
 	void NotifyWidgetDeactivated(FGameplayTag StackTag);
 
+	/**
+	 * 열려 있으면 닫고, 닫혀 있으면 연다. 열었으면 true.
+	 * ReplaceWidgetTag를 주면 그 위젯이 떠 있을 때 먼저 내리고 연다 (세이브 보드 ↔ 로드 보드처럼 서로 자리를 바꾸는 메뉴).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Guest|UI")
+	bool ToggleWidget(FGameplayTag StackTag, FGameplayTag WidgetTag, FGameplayTag ReplaceWidgetTag = FGameplayTag());
+
+	/** 월드에 속한 아무 객체에서나 UI 서브시스템을 얻는다. 게임 인스턴스가 없으면 nullptr */
+	static UGuestUISubsystem* Get(const UObject* WorldContextObject);
+
 	/** 지정한 스택의 현재 활성 위젯이 WidgetTag에 해당하는 클래스인지 조회한다. */
 	UFUNCTION(BlueprintPure, Category = "Guest|UI")
 	bool IsWidgetActive(FGameplayTag StackTag, FGameplayTag WidgetTag) const;

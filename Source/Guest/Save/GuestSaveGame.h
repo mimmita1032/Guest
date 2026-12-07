@@ -70,6 +70,15 @@ struct FGuestSavedInventoryEntry
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Save|Inventory")
 	int32 Quantity = 1;
 
+	// 장착 부위 (EEquipSlot 값, 0 = 장착 안 함). 장착된 아이템은 그리드에 없어 TopLeft가 (-1,-1)이다.
+	// 구버전 세이브에는 없는 필드라 0으로 로드된다 — 그때는 장착 아이템이 애초에 저장되지 않았다.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Save|Inventory")
+	uint8 EquipSlot = 0;
+
+	// 올라가 있던 퀵슬롯 번호 (-1 = 없음)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Save|Inventory")
+	int32 QuickSlotIndex = INDEX_NONE;
+
 	// 개체별 데이터 (FGItemInstanceData 파생). 설계도만으로 설명되는 아이템은 비어 있다.
 	// 구버전 세이브에는 이 필드가 없으므로 빈 값으로 로드되며, 그대로 정상 동작한다.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Save|Inventory")

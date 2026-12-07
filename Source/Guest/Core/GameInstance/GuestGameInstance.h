@@ -17,6 +17,12 @@ public:
 	/** 슬롯에서 읽고, 같은 맵이면 즉시 적용 / 다른 맵이면 OpenLevel 후 적용 */
 	void RequestLoadFromSlot(const FString& SlotName, int32 UserIndex = 0);
 
+	/** 현재 맵·플레이어 위치·진행 상태를 슬롯에 저장한다. 저장 내용을 정하는 곳은 여기 하나다 */
+	bool SaveToSlot(const FString& SlotName, int32 UserIndex = 0);
+
+	/** 인벤토리·GAS를 들고 다른 레벨로 넘어간다. 문·시공간 이동 등 세이브가 아닌 모든 레벨 전환이 이 함수를 쓴다 */
+	void TravelToLevel(FName LevelName);
+
 	/**
 	 * 배치가 끝난 지점을 기억한다.
 	 * 레벨 액터가 들고 있으면 맵을 다시 열 때 사라지므로,
@@ -46,6 +52,12 @@ protected:
 	FGuestPlayerWorldState PendingPlayerWorld;
 	
 private:
+	// 폰이 들고 있는 상태(GAS·인벤토리)를 세이브 오브젝트에 담는다 — 저장과 레벨 전환이 같이 쓴다
+	static void CapturePlayerState(APawn* Pawn, UGuestSaveGame* SaveObject);
+
+	// CapturePlayerState의 반대 방향
+	void ApplyPlayerState(APawn* Pawn, const UGuestSaveGame* SaveObject);
+
 	// GAS 어트리뷰트(체력/배터리)를 세이브 데이터에서 복원
 	static void RestoreGASAttributes(APawn* Pawn, const UGuestSaveGame* SaveObject);
 

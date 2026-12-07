@@ -87,8 +87,8 @@ void AGDoorBase::Interact_Implementation(AActor* Interactor)
 
 FText AGDoorBase::GetInteractText_Implementation() const
 {
-	if (bIsLocked) return FText::FromString(TEXT("잠김"));
-	return bIsOpen ? FText::FromString(TEXT("문 닫기")) : FText::FromString(TEXT("문 열기"));
+	if (bIsLocked) return NSLOCTEXT("GuestInteract", "DoorLocked", "잠김");
+	return bIsOpen ? NSLOCTEXT("GuestInteract", "DoorClose", "문 닫기") : NSLOCTEXT("GuestInteract", "DoorOpen", "문 열기");
 }
 
 void AGDoorBase::OnTimeChanged(float CurrentHour)

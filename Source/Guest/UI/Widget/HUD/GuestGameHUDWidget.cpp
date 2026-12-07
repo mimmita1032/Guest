@@ -4,11 +4,14 @@
 #include "Components/ProgressBar.h"
 #include "Components/TextBlock.h"
 #include "Components/Image.h"
+#include "Components/PanelWidget.h"
 #include "Guest/Characters/Player/GuestCharacter.h"
 #include "Guest/Components/CharacterComponents/GuestPawnUIComponent.h"
 #include "Guest/Components/CharacterComponents/GInventoryComponent.h"
 #include "Guest/Items/Fragments/GItemFragmentInventory.h"
 #include "Guest/Items/Instance/GItemInstance.h"
+#include "Guest/Subsystem/GSpacetimeSubsystem.h"
+#include "Kismet/GameplayStatics.h"
 
 void UGuestGameHUDWidget::NativeConstruct()
 {
@@ -35,6 +38,76 @@ void UGuestGameHUDWidget::NativeConstruct()
           UpdateQuickSlotsUI();
        }
     }
+
+    // 4. 액정 날짜 스탬프 — 게임 시계가 흐를 때마다 갱신 (분 단위로만 다시 그린다)
+    if (UGameInstance* GI = GetGameInstance())
+    {
+       if (UGSpacetimeSubsystem* Spacetime = GI->GetSubsystem<UGSpacetimeSubsystem>())
+       {
+          Spacetime->OnTimeChanged.AddDynamic(this, &UGuestGameHUDWidget::HandleTimeChanged);
+       }
+    }
+    LastStampMinute = -1;
+    LastTimerSecond = -1;
+    UpdateStamp();
+}
+
+void UGuestGameHUDWidget::NativeDestruct()
+{
+    if (UGameInstance* GI = GetGameInstance())
+    {
+       if (UGSpacetimeSubsystem* Spacetime = GI->GetSubsystem<UGSpacetimeSubsystem>())
+       {
+          Spacetime->OnTimeChanged.RemoveDynamic(this, &UGuestGameHUDWidget::HandleTimeChanged);
+       }
+    }
+    Super::NativeDestruct();
+}
+
+void UGuestGameHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+    Super::NativeTick(MyGeometry, InDeltaTime);
+
+    // REC 타이머: 이번 세션의 플레이 시간. 초가 바뀔 때만 다시 쓴다
+    if (Txt_Timer)
+    {
+       const int32 Total = FMath::FloorToInt(UGameplayStatics::GetTimeSeconds(this));
+       if (Total != LastTimerSecond)
+       {
+          LastTimerSecond = Total;
+          Txt_Timer->SetText(FText::FromString(FString::Printf(TEXT("%02d:%02d:%02d"), Total / 3600, (Total / 60) % 60, Total % 60)));
+       }
+    }
+}
+
+void UGuestGameHUDWidget::HandleTimeChanged(float CurrentHour)
+{
+    UpdateStamp();
+}
+
+void UGuestGameHUDWidget::UpdateStamp()
+{
+    if (!Txt_Stamp) return;
+
+    UGameInstance* GI = GetGameInstance();
+    UGSpacetimeSubsystem* Spacetime = GI ? GI->GetSubsystem<UGSpacetimeSubsystem>() : nullptr;
+    if (!Spacetime) return;
+
+    // PIE 시작 레벨처럼 PostLoadMap 훅을 놓친 경우 여기서 좌표를 확정한다 (이미 확정이면 즉시 반환)
+    Spacetime->EnsureCurrentLocation();
+
+    const float Hour = Spacetime->GetCurrentHour();
+    const int32 Minutes = FMath::Clamp(FMath::FloorToInt(Hour * 60.f), 0, 24 * 60 - 1);
+    if (Minutes == LastStampMinute) return;
+    LastStampMinute = Minutes;
+
+    // 날짜는 지금 서 있는 좌표의 것. 좌표가 미확정인 레벨(개발용 맵 등)이면 시계만 찍는다
+    FString Date;
+    if (Spacetime->HasCurrentLocation())
+    {
+       Date = Spacetime->GetCurrentLocation().GetDateText().ToString() + TEXT(" ");
+    }
+    Txt_Stamp->SetText(FText::FromString(FString::Printf(TEXT("%s%02d:%02d"), *Date, Minutes / 60, Minutes % 60)));
 }
 
 void UGuestGameHUDWidget::UpdateHealthUI(float CurrentHealth, float MaxHealth)
@@ -74,11 +147,17 @@ void UGuestGameHUDWidget::UpdateQuickSlotsUI()
     // UI 이미지 배열화 (4칸으로 복구)
     TArray<UImage*> QuickSlotImages = { Img_QuickSlot_0, Img_QuickSlot_1, Img_QuickSlot_2, Img_QuickSlot_3 };
 
-    // 반복 횟수 4로 수정
-    for (int32 i = 0; i < 4; ++i)
+    for (int32 i = 0; i < QuickSlotImages.Num(); ++i)
     {
         UImage* TargetImage = QuickSlotImages[i];
         if (!TargetImage) continue;
+
+        // 칸 전체(테두리 포함) — 빈 칸은 테두리째 숨긴다. 빈 회색 상자가 떠 있으면 미완성처럼 보인다
+        UWidget* SlotRoot = TargetImage;
+        while (SlotRoot->GetParent() && SlotRoot->GetParent()->GetFName() != FName(TEXT("Box_QuickSlots")))
+        {
+            SlotRoot = SlotRoot->GetParent();
+        }
 
         FInventoryItemHandle QuickHandle = InvComp->GetQuickSlotItem(i);
         TSoftObjectPtr<UTexture2D> IconToSet = nullptr;
@@ -99,10 +178,12 @@ void UGuestGameHUDWidget::UpdateQuickSlotsUI()
         {
             TargetImage->SetBrushFromSoftTexture(IconToSet);
             TargetImage->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+            SlotRoot->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
         }
         else
         {
             TargetImage->SetVisibility(ESlateVisibility::Hidden);
+            SlotRoot->SetVisibility(ESlateVisibility::Collapsed);
         }
     }
 }

@@ -13,7 +13,7 @@ void UGSpacetimeSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 
-	SpacetimeDataTable = Cast<UDataTable>(StaticLoadObject(UDataTable::StaticClass(), nullptr, TEXT("/Game/Data/DT_SpacetimeData")));
+	SpacetimeDataTable = Cast<UDataTable>(StaticLoadObject(UDataTable::StaticClass(), nullptr, TEXT("/Game/Environment/Sky/DT_SpacetimeData")));
 	if (SpacetimeDataTable)
 	{
 		G_LOG(TEXT("시공간 데이터 테이블 로드 성공"));
@@ -55,6 +55,19 @@ ESpacetimeSearchResult UGSpacetimeSubsystem::SearchSpacetime(int32 Year, int32 A
 		}
 	}
 	return ESpacetimeSearchResult::NoMatch;
+}
+
+void UGSpacetimeSubsystem::GetAllCoordinates(TArray<FSpacetimeData>& OutRows) const
+{
+	OutRows.Reset();
+	if (!SpacetimeDataTable) return;
+
+	TArray<FSpacetimeData*> AllRows;
+	SpacetimeDataTable->GetAllRows<FSpacetimeData>(TEXT("SpacetimeList"), AllRows);
+	for (const FSpacetimeData* Row : AllRows)
+	{
+		if (Row) OutRows.Add(*Row);
+	}
 }
 
 bool UGSpacetimeSubsystem::IsSpacetimeUnlocked(const FSpacetimeData& Data) const
@@ -115,9 +128,8 @@ void UGSpacetimeSubsystem::DoTravel()
 
 	if (UGuestGameInstance* GI = Cast<UGuestGameInstance>(GetGameInstance()))
 	{
-		GI->CarryPlayerStateAcrossTravel();
+		GI->TravelToLevel(PendingTravelData.LevelName);
 	}
-	UGameplayStatics::OpenLevel(GetWorld(), PendingTravelData.LevelName);
 }
 
 bool UGSpacetimeSubsystem::FindRowByLevelName(FName LevelName, FSpacetimeData& OutData) const

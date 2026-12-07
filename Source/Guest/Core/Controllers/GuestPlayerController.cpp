@@ -264,7 +264,7 @@ void AGuestPlayerController::DebugUpdateObjective(FName TargetID, int32 Amount)
 	if (!QuestSys) return;
 
 	G_LOG(TEXT("[디버그] 목표 강제 갱신: TargetID=%s, Amount=%d"), *TargetID.ToString(), Amount);
-	QuestSys->OnObjectiveUpdated.Broadcast(TargetID, Amount);
+	UGQuestSubsystem::ReportObjective(this, TargetID, Amount);
 }
 
 /*
@@ -491,83 +491,9 @@ void AGuestPlayerController::DebugSkillStatus(FGameplayTag SkillTag)
 
 bool AGuestPlayerController::SaveCurrentGameToSlot(const FString& SlotName, int32 UserIndex)
 {
-	UGuestSaveGame* SaveObject = Cast<UGuestSaveGame>(
-		UGameplayStatics::CreateSaveGameObject(UGuestSaveGame::StaticClass()));
-
-	if (!SaveObject)
-	{
-		return false;
-	}
-
-	APawn* ControllerPawn = GetPawn();
-	if (!ControllerPawn)
-	{
-		return false;
-	}
-
-	if (UWorld* World = GetWorld())
-	{
-		const FString RawPackage = World->PersistentLevel
-			? World->PersistentLevel->GetOutermost()->GetName()
-			: FString();
-		SaveObject->MapPackageName = GuestMapPackage::StripPIEFromPackagePath(RawPackage);
-	}
-
-	if (UGameInstance* GI = GetGameInstance())
-	{
-		if (UGQuestSubsystem* QuestSys = GI->GetSubsystem<UGQuestSubsystem>())
-		{
-			QuestSys->ExportQuestSaveData(
-				SaveObject->SavedActiveQuests,
-				SaveObject->SavedCompletedQuestIDs);
-			SaveObject->SavedStoryProgress = QuestSys->GetStoryProgress();
-		}
-
-		if (UGSpacetimeSubsystem* SpacetimeSys = GI->GetSubsystem<UGSpacetimeSubsystem>())
-		{
-			SpacetimeSys->ExportTimeSaveData(SaveObject->SavedWorldHour, SaveObject->SavedWorldDay);
-			SpacetimeSys->ExportLocationSaveData(SaveObject->SavedLocationYear, SaveObject->SavedLocationAreaCode);
-		}
-
-		if (UGuestGameInstance* GuestGI = Cast<UGuestGameInstance>(GI))
-		{
-			GuestGI->ExportPlacementSaveData(SaveObject->SavedPlacedPointIDs);
-		}
-
-		// 사진은 인벤토리 아이템이므로 SavedInventory에 함께 저장된다 — 별도 저장 없음
-	}
-	
-	if (IAbilitySystemInterface* ASCInterface = Cast<IAbilitySystemInterface>(ControllerPawn))
-	{
-		if (UAbilitySystemComponent* ASC = ASCInterface->GetAbilitySystemComponent())
-		{
-			SaveObject->SavedCurrentHealth  = ASC->GetNumericAttribute(UGuestAttributeSet::GetCurrentHealthAttribute());
-			SaveObject->SavedCurrentBattery = ASC->GetNumericAttribute(UGuestAttributeSet::GetCurrentBatteryAttribute());
-		}
-	}
-	
-	if (UGInventoryComponent* Inv = ControllerPawn->FindComponentByClass<UGInventoryComponent>())
-	{
-		Inv->ExportInventorySaveData(SaveObject->SavedInventory);
-	}
-	
-	SaveObject->SaveVersion = UGuestSaveGame::CurrentSaveVersion;
-	SaveObject->SavedAt = FDateTime::Now();
-	SaveObject->PlayerWorld.Location = ControllerPawn->GetActorLocation();
-	SaveObject->PlayerWorld.Rotation = ControllerPawn->GetActorRotation();
-
-	const bool bOk = UGameplayStatics::SaveGameToSlot(SaveObject, SlotName, UserIndex);
-
-	if (bOk)
-	{
-		G_LOG(TEXT("저장 성공: %s"), *SlotName);
-	}
-	else
-	{
-		G_LOG(TEXT("저장 실패: %s"), *SlotName);
-	}
-
-	return bOk;
+	// 저장 내용은 게임 인스턴스가 정한다 — 여기는 블루프린트·UI가 부르는 입구만 남긴다
+	UGuestGameInstance* GI = Cast<UGuestGameInstance>(GetGameInstance());
+	return GI && GI->SaveToSlot(SlotName, UserIndex);
 }
 
 void AGuestPlayerController::OnSaveGamePressed(const FInputActionValue& Value)
@@ -585,42 +511,17 @@ void AGuestPlayerController::OnLoadGamePressed(const FInputActionValue& Value)
 
 void AGuestPlayerController::ShowSaveBoard()
 {
-	G_LOG(TEXT("Show save"))
-	// 로드 보드가 열려있으면 먼저 닫기
 	if (UGuestUISubsystem* UISubsystem = GetUISubsystem())
 	{
-		if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard))
-		{
-			UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-			return;
-		}
-
-		if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard))
-		{
-			UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-		}
-
-		UISubsystem->PushWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard);
+		UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard, GuestGameplayTags::TAG_Widget_LoadBoard);
 	}
 }
 
 void AGuestPlayerController::ShowLoadBoard()
 {
-	G_LOG(TEXT("Show Load"))
 	if (UGuestUISubsystem* UISubsystem = GetUISubsystem())
 	{
-		if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard))
-		{
-			UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-			return;
-		}
-
-		if (UISubsystem->IsWidgetActive(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_SaveBoard))
-		{
-			UISubsystem->PopWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu);
-		}
-
-		UISubsystem->PushWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard);
+		UISubsystem->ToggleWidget(GuestGameplayTags::TAG_WidgetStack_GameMenu, GuestGameplayTags::TAG_Widget_LoadBoard, GuestGameplayTags::TAG_Widget_SaveBoard);
 	}
 }
 

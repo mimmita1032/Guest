@@ -20,7 +20,7 @@ void UGDigicamPhotoEntryWidget::NativeOnListItemObjectSet(UObject* ListItemObjec
 		IMG_Thumbnail->SetBrushFromTexture(Photo.Snapshot);
 	}
 
-	TXT_Year->SetText(FText::AsNumber(Photo.InGameYear));
+	TXT_Year->SetText(FSpacetimeData::FormatYear(Photo.InGameYear));
 
 	// 장소명은 길이가 제각각이라 목록 칸을 넘긴다 — 잘리는 대신 접히게 한다.
 	UGuestBlueprintLibrary::ApplyAutoWrap(TXT_PlaceName, PlaceNameWrapTextAt);

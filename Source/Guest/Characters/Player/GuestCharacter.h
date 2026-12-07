@@ -126,9 +126,6 @@ protected:
     TObjectPtr<UTextureRenderTarget2D> PhotoRenderTarget;
 
 #pragma region Digicam Functions
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
-    TObjectPtr<UInputAction> IA_DigicamControl;
-
     // 셔터 — 촬영 전용
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input")
     TObjectPtr<UInputAction> IA_DigicamShutter;
@@ -142,9 +139,6 @@ protected:
     TObjectPtr<UInputAction> IA_DigicamToggle;
 
     // 입력 처리 함수
-    UFUNCTION()
-    void DigicamControlAction(const FInputActionValue& Value);
-
     UFUNCTION()
     void DigicamShutterAction(const FInputActionValue& Value);
 

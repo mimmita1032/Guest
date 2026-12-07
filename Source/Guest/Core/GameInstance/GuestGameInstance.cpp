@@ -1,5 +1,6 @@
 #include "Guest/Core/GameInstance/GuestGameInstance.h"
 
+#include "AbilitySystemComponent.h"
 #include "AbilitySystemInterface.h"
 #include "Engine/World.h"
 #include "Engine/Level.h"
@@ -137,9 +138,7 @@ void UGuestGameInstance::RequestLoadFromSlot(const FString& SlotName, int32 User
 				Pawn->SetActorLocation(SaveObject->PlayerWorld.Location);
 				Pawn->SetActorRotation(SaveObject->PlayerWorld.Rotation);
 				
-				// ── GAS 어트리뷰트 복원 ──
-				RestoreGASAttributes(Pawn, SaveObject);
-				RestoreInventory(Pawn, SaveObject);
+				ApplyPlayerState(Pawn, SaveObject);
 			}
 		}
 		return;
@@ -158,9 +157,7 @@ void UGuestGameInstance::RequestLoadFromSlot(const FString& SlotName, int32 User
 				Pawn->SetActorLocation(SaveObject->PlayerWorld.Location, false, nullptr, ETeleportType::TeleportPhysics);
 				Pawn->SetActorRotation(SaveObject->PlayerWorld.Rotation, ETeleportType::TeleportPhysics);
 				
-				// ── GAS 어트리뷰트 복원 ──
-				RestoreGASAttributes(Pawn, SaveObject);
-				RestoreInventory(Pawn, SaveObject);
+				ApplyPlayerState(Pawn, SaveObject);
 			}
 		}
 		return;
@@ -215,8 +212,7 @@ void UGuestGameInstance::OnPostLoadMapWithWorld(UWorld* LoadedWorld)
 			// ── 맵 전환 후 GAS 어트리뷰트/인벤토리 복원 ──
 			if (PendingSaveObject)
 			{
-				RestoreGASAttributes(Pawn, PendingSaveObject);
-				RestoreInventory(Pawn, PendingSaveObject);
+				ApplyPlayerState(Pawn, PendingSaveObject);
 				PendingSaveObject = nullptr;
 			}
 		},
@@ -233,22 +229,80 @@ void UGuestGameInstance::CarryPlayerStateAcrossTravel()
 	if (!Pawn) return;
 
 	UGuestSaveGame* Snapshot = NewObject<UGuestSaveGame>(this);
+	CapturePlayerState(Pawn, Snapshot);
+	PendingSaveObject = Snapshot;
+}
+
+void UGuestGameInstance::TravelToLevel(FName LevelName)
+{
+	if (LevelName.IsNone()) return;
+
+	CarryPlayerStateAcrossTravel();
+	UGameplayStatics::OpenLevel(GetWorld(), LevelName);
+}
+
+void UGuestGameInstance::CapturePlayerState(APawn* Pawn, UGuestSaveGame* SaveObject)
+{
+	if (!Pawn || !SaveObject) return;
 
 	if (IAbilitySystemInterface* ASCInterface = Cast<IAbilitySystemInterface>(Pawn))
 	{
 		if (UAbilitySystemComponent* ASC = ASCInterface->GetAbilitySystemComponent())
 		{
-			Snapshot->SavedCurrentHealth  = ASC->GetNumericAttribute(UGuestAttributeSet::GetCurrentHealthAttribute());
-			Snapshot->SavedCurrentBattery = ASC->GetNumericAttribute(UGuestAttributeSet::GetCurrentBatteryAttribute());
+			SaveObject->SavedCurrentHealth  = ASC->GetNumericAttribute(UGuestAttributeSet::GetCurrentHealthAttribute());
+			SaveObject->SavedCurrentBattery = ASC->GetNumericAttribute(UGuestAttributeSet::GetCurrentBatteryAttribute());
 		}
 	}
 
+	// 사진은 인벤토리 아이템이므로 여기에 함께 담긴다 — 별도 저장 없음
 	if (UGInventoryComponent* Inv = Pawn->FindComponentByClass<UGInventoryComponent>())
 	{
-		Inv->ExportInventorySaveData(Snapshot->SavedInventory);
+		Inv->ExportInventorySaveData(SaveObject->SavedInventory);
+	}
+}
+
+void UGuestGameInstance::ApplyPlayerState(APawn* Pawn, const UGuestSaveGame* SaveObject)
+{
+	RestoreGASAttributes(Pawn, SaveObject);
+	RestoreInventory(Pawn, SaveObject);
+}
+
+bool UGuestGameInstance::SaveToSlot(const FString& SlotName, int32 UserIndex)
+{
+	UWorld* World = GetWorld();
+	APlayerController* PC = World ? UGameplayStatics::GetPlayerController(World, 0) : nullptr;
+	APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (!Pawn) return false;
+
+	UGuestSaveGame* SaveObject = Cast<UGuestSaveGame>(
+		UGameplayStatics::CreateSaveGameObject(UGuestSaveGame::StaticClass()));
+	if (!SaveObject) return false;
+
+	SaveObject->MapPackageName = GuestMapPackage::StripPIEFromPackagePath(GuestGetPersistentMapPackageName(World));
+
+	if (UGQuestSubsystem* QuestSys = GetSubsystem<UGQuestSubsystem>())
+	{
+		QuestSys->ExportQuestSaveData(SaveObject->SavedActiveQuests, SaveObject->SavedCompletedQuestIDs);
+		SaveObject->SavedStoryProgress = QuestSys->GetStoryProgress();
 	}
 
-	PendingSaveObject = Snapshot;
+	if (UGSpacetimeSubsystem* SpacetimeSys = GetSubsystem<UGSpacetimeSubsystem>())
+	{
+		SpacetimeSys->ExportTimeSaveData(SaveObject->SavedWorldHour, SaveObject->SavedWorldDay);
+		SpacetimeSys->ExportLocationSaveData(SaveObject->SavedLocationYear, SaveObject->SavedLocationAreaCode);
+	}
+
+	ExportPlacementSaveData(SaveObject->SavedPlacedPointIDs);
+	CapturePlayerState(Pawn, SaveObject);
+
+	SaveObject->SaveVersion = UGuestSaveGame::CurrentSaveVersion;
+	SaveObject->SavedAt = FDateTime::Now();
+	SaveObject->PlayerWorld.Location = Pawn->GetActorLocation();
+	SaveObject->PlayerWorld.Rotation = Pawn->GetActorRotation();
+
+	const bool bOk = UGameplayStatics::SaveGameToSlot(SaveObject, SlotName, UserIndex);
+	G_LOG(TEXT("저장 %s: %s"), bOk ? TEXT("성공") : TEXT("실패"), *SlotName);
+	return bOk;
 }
 
 void UGuestGameInstance::RestoreInventory(APawn* Pawn, const UGuestSaveGame* SaveObject)

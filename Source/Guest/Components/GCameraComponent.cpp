@@ -427,7 +427,7 @@ bool UGCameraComponent::TakePhoto(const FPhotoData& Metadata)
 	}
 
 	// Outer를 GameInstance로 변경 → 레벨 전환 후에도 GC되지 않음
-	Snapshot->Rename(nullptr, GI, REN_DontCreateRedirectors | REN_ForceNoResetLoaders);
+	Snapshot->Rename(nullptr, GI, REN_DontCreateRedirectors);
 
 	// SceneCapture RT는 알파가 0으로 기록됨 → UImage 투명으로 렌더링되므로 강제 불투명 처리
 	for (FColor& Pixel : Pixels)
@@ -474,13 +474,7 @@ bool UGCameraComponent::TakePhoto(const FPhotoData& Metadata)
 		}
 
 		// 촬영 대상이 지정된 좌표에서만 사진 퀘스트 목표가 진행된다
-		if (!NewPhoto.SubjectID.IsNone())
-		{
-			if (UGQuestSubsystem* QuestSys = PhotoGI->GetSubsystem<UGQuestSubsystem>())
-			{
-				QuestSys->OnObjectiveUpdated.Broadcast(NewPhoto.SubjectID, 1);
-			}
-		}
+		UGQuestSubsystem::ReportObjective(this, NewPhoto.SubjectID);
 	}
 
 	OnPhotoTaken.Broadcast(NewPhoto);
