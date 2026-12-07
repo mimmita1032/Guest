@@ -79,6 +79,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory|UI")
 	float SlotSize = 72.0f;
 
+	// 아이템이 차지한 칸을 채우는 색. 아이템 그림 밑에 깔린다
+	UPROPERTY(EditDefaultsOnly, Category = "Inventory|UI")
+	FLinearColor OccupiedCellTint = FLinearColor(0.888f, 0.888f, 0.855f, 0.2f);
+
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory|Audio")
 	TObjectPtr<UGuestAudioDataAsset> AudioDataAsset;
 

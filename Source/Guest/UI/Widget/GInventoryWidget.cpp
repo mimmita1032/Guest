@@ -12,6 +12,7 @@
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/Image.h"
 #include "Guest/Components/CharacterComponents/GInventoryComponent.h"
 #include "Guest/Components/CharacterComponents/GItemPlacementComponent.h"
 #include "Guest/Items/Definition/GItemDefinition.h"
@@ -197,10 +198,6 @@ void UGInventoryWidget::OnRefreshInventory()
 	// 칸 위젯이 제 크기를 따로 갖고 있으면 어긋나므로, 여기서 크기를 고정한 상자로 감싼다
 	Grid_Inventory->SetSlotPadding(FMargin(0.f));
 
-	// 칸 번호(행 * 열 수 + 열) 순서. 만들지 못한 칸은 nullptr
-	TArray<UGInventorySlotWidget*> CellWidgets;
-	CellWidgets.Init(nullptr, TotalSlots);
-
 	for (int32 i = 0; i < TotalSlots; ++i)
 	{
 		if (UGInventorySlotWidget* NewSlot = CreateWidget<UGInventorySlotWidget>(GetOwningPlayer(), SlotWidgetClass))
@@ -212,7 +209,6 @@ void UGInventoryWidget::OnRefreshInventory()
 			CellBox->SetWidthOverride(SlotSize);
 			CellBox->SetHeightOverride(SlotSize);
 			CellBox->AddChild(NewSlot);
-			CellWidgets[i] = NewSlot;
 
 			if (UUniformGridSlot* GridSlot = Grid_Inventory->AddChildToUniformGrid(CellBox, Row, Col))
 			{
@@ -249,6 +245,27 @@ void UGInventoryWidget::OnRefreshInventory()
 		// A. 그리드에 있는 아이템
 		if (RenderData.bIsValid && RenderData.Position.X >= 0 && RenderData.Position.Y >= 0)
 		{
+			// 아이템이 차지한 칸을 채운다. 그림에 투명한 부분이 많아도 어디까지 차 있는지 보인다.
+			// 칸 크기 그대로 칠하므로 이웃한 칸끼리 틈 없이 한 덩어리로 이어지고,
+			// 칸 단위라서 직사각형이 아닌 아이템이 생겨도 차지한 칸만 칠할 수 있다.
+			// 아이템 그림보다 먼저 넣어 그 밑에 깔리게 한다
+			for (int32 Y = RenderData.Position.Y; Y < RenderData.Position.Y + RenderData.GridSize.Y; ++Y)
+			{
+				for (int32 X = RenderData.Position.X; X < RenderData.Position.X + RenderData.GridSize.X; ++X)
+				{
+					UImage* CellFill = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+					CellFill->SetColorAndOpacity(OccupiedCellTint);
+					CellFill->SetVisibility(ESlateVisibility::HitTestInvisible);
+
+					if (UCanvasPanelSlot* FillSlot = Canvas_Items->AddChildToCanvas(CellFill))
+					{
+						FillSlot->SetAutoSize(false);
+						FillSlot->SetPosition(FVector2D(X * SlotSize, Y * SlotSize));
+						FillSlot->SetSize(FVector2D(SlotSize, SlotSize));
+					}
+				}
+			}
+
 			if (UGInventoryItemWidget* ItemWidget = CreateItemWidget(Handle, RenderData.GridSize, RenderData.Icon, RenderData.RuntimeIcon))
 			{
 				if (UCanvasPanelSlot* CanvasSlot = Canvas_Items->AddChildToCanvas(ItemWidget))
@@ -256,18 +273,6 @@ void UGInventoryWidget::OnRefreshInventory()
 					CanvasSlot->SetAutoSize(false);
 					CanvasSlot->SetPosition(FVector2D(RenderData.Position.X * SlotSize, RenderData.Position.Y * SlotSize));
 					CanvasSlot->SetSize(FVector2D(RenderData.GridSize.X * SlotSize, RenderData.GridSize.Y * SlotSize));
-				}
-			}
-
-			// 아이템이 차지한 칸을 표시한다. 그림에 투명한 부분이 많아도 어디까지 차 있는지 보인다
-			for (int32 Y = RenderData.Position.Y; Y < RenderData.Position.Y + RenderData.GridSize.Y; ++Y)
-			{
-				for (int32 X = RenderData.Position.X; X < RenderData.Position.X + RenderData.GridSize.X; ++X)
-				{
-					if (X < Columns && Y < Rows && CellWidgets[Y * Columns + X])
-					{
-						CellWidgets[Y * Columns + X]->SetOccupied(true);
-					}
 				}
 			}
 			continue;

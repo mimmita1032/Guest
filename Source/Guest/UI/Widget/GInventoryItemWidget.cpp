@@ -6,6 +6,7 @@
 #include "Components/Image.h"
 #include "Components/SizeBox.h"
 #include "Engine/Texture2D.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GItemDragDropOperation.h"
 #include "Guest/Utils/GLog.h"
 #include "Guest/Sound/GuestSoundSubsystem.h"
@@ -103,6 +104,14 @@ void UGInventoryItemWidget::NativeOnDragDetected(const FGeometry& InGeometry, co
 void UGInventoryItemWidget::NativeOnDragCancelled(const FDragDropEvent& InDragDropEvent, UDragDropOperation* InOperation)
 {
 	Super::NativeOnDragCancelled(InDragDropEvent, InOperation);
+
+	// 끌기는 창 밖에 놓았을 때도, Esc로 그만뒀을 때도 취소로 들어온다.
+	// 버튼을 아직 누르고 있으면 놓은 게 아니라 그만둔 것이므로 버리지 않는다
+	if (FSlateApplication::Get().GetPressedMouseButtons().Contains(EKeys::LeftMouseButton))
+	{
+		G_LOG(TEXT("아이템 끌기 취소: 제자리로 되돌림"));
+		return;
+	}
 
 	if (UGItemDragDropOperation* DragOp = Cast<UGItemDragDropOperation>(InOperation))
 	{
